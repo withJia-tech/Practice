@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cache Keys, From Zero</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Source+Serif+4:opsz,wght@8..60,600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a patient newspaper explainer: plain words, every claim tagged with how it was checked.
+   IDEA: the request travels down a printed checklist like a form at a counter; each stage stamps pass or stop.
+   PICTURE: a working request pipeline with the cache table beside it, driven by the real rules.
+   COLOUR and TYPE: white ground for glare, ink #121212, red #e3120b for stops, slate #2e6f8e for passes; Source Serif 4 heads, Inter text.
+   LAYOUT: modest title, simulator first, then one section per concept with the evidence label beside each claim. */
+:root{color-scheme:light;--bg:#fff;--ink:#121212;--mut:#4a4f55;--red:#e3120b;--sl:#2e6f8e;--pan:#e3ecf0;--rule:#cfd8dd;--ok:#1d6b3a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Source Serif 4",Georgia,serif;font-weight:600;line-height:1.08;text-wrap:balance;margin:0 0 .4em}
+h1{font-size:clamp(32px,5vw,48px)}h2{font-size:clamp(26px,3.4vw,34px);margin-top:.2em}h3{font-size:20px;margin-top:1.2em}
+p{max-width:68ch;margin:.5em 0}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.tab{display:inline-block;background:var(--red);color:#fff;font-weight:600;font-size:14px;padding:4px 10px;margin-bottom:14px}
+.lede{font-size:19px;color:var(--mut)}
+nav.scroll{display:flex;gap:6px;overflow-x:auto;padding:10px max(5vw,16px);border-block:1px solid var(--rule);background:#fff}
+nav.scroll a{flex:none;color:var(--sl);text-decoration:none;padding:8px 12px;border-radius:4px;font-size:15px}
+nav.scroll a:hover,nav.scroll a:focus-visible{background:var(--pan)}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;z-index:5}}
+html{scroll-padding-top:72px}
+section{border-top:1px solid var(--rule)}
+.alt{background:#f4f8fa}
+.ev{display:inline-block;font:600 12.5px/1 Inter,sans-serif;padding:4px 7px;border-radius:3px;vertical-align:2px;white-space:nowrap;margin-inline-end:4px}
+.ran{background:#dff0e5;color:var(--ok)}.code{background:var(--pan);color:var(--sl)}.no{background:#fde4e2;color:#a40d07}
+.legend{display:flex;flex-wrap:wrap;gap:10px 18px;font-size:15px;color:var(--mut);margin-top:14px}
+/* simulator */
+.sim{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:22px;margin-top:22px}
+@media(max-width:860px){.sim{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--pan);padding:18px;border-radius:6px}
+.ctl{display:flex;flex-wrap:wrap;gap:12px;align-items:end}
+.ctl label{display:flex;flex-direction:column;font-size:14px;font-weight:600;gap:4px}
+select,button{font:16px Inter,sans-serif;min-height:44px;border-radius:5px}
+select{padding:0 10px;border:1px solid #9fb2bc;background:#fff;color:var(--ink)}
+button{padding:0 16px;border:0;background:var(--sl);color:#fff;font-weight:600;cursor:pointer}
+button.ghost{background:#fff;color:var(--sl);border:1px solid var(--sl)}
+button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.tog{flex-direction:row!important;align-items:center;gap:8px!important;min-height:44px;font-weight:400!important}
+.tog input{width:20px;height:20px}
+.pipe{list-style:none;padding:0;margin:16px 0 0;display:grid;gap:8px}
+.pipe li{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:10px;align-items:center;background:#fff;border:2px solid var(--rule);border-radius:6px;padding:10px 12px;transition:border-color .25s,background .25s}
+.pipe .n{width:30px;height:30px;border-radius:50%;background:var(--rule);display:grid;place-items:center;font-weight:600;font-size:14px}
+.pipe .why{font-size:14px;color:var(--mut)}
+.pipe .st{font-weight:600;font-size:14px;white-space:nowrap}
+.pipe li.pass{border-color:var(--sl)}.pipe li.pass .n{background:var(--sl);color:#fff}.pipe li.pass .st{color:var(--sl)}
+.pipe li.stop{border-color:var(--red);background:#fff5f4}.pipe li.stop .n{background:var(--red);color:#fff}.pipe li.stop .st{color:var(--red)}
+.pipe li.skip{opacity:.45}
+.resp{margin-top:14px;background:#121212;color:#f4f4f4;border-radius:6px;padding:12px 14px;font:15px/1.5 ui-monospace,Menlo,monospace;overflow-x:auto}
+.stat{display:flex;gap:16px;flex-wrap:wrap;margin:6px 0 12px}
+.stat div{background:#fff;border-radius:5px;padding:8px 12px;flex:1 1 120px}
+.stat b{display:block;font:600 30px/1.1 "Source Serif 4",serif}
+.stat span{font-size:13px;color:var(--mut)}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-weight:600;background:#fff}
+td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.log{font-size:14px;color:var(--mut);margin:10px 0 0;padding-left:18px;max-height:150px;overflow:auto}
+@media(prefers-reduced-motion:reduce){.pipe li{transition:none}}
+/* text blocks */
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:22px}
+.card{background:#fff;border:1px solid var(--rule);border-radius:6px;padding:16px 18px}
+pre{background:#f4f6f7;border:1px solid var(--rule);border-radius:6px;padding:12px 14px;font:14.5px/1.5 ui-monospace,Menlo,monospace;overflow-x:auto;margin:.6em 0}
+code{font-family:ui-monospace,Menlo,monospace;font-size:.92em;background:#eef2f4;padding:1px 4px;border-radius:3px;overflow-wrap:anywhere}
+pre code{background:none;padding:0}
+.out{border-left:4px solid var(--ok)}
+.warn{border-left:4px solid var(--red);background:#fff8f7;padding:14px 16px;border-radius:0 6px 6px 0;margin:14px 0}
+.copy{float:right;min-height:36px;font-size:14px;padding:0 12px}
+.flow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:14px 0}
+.flow span{background:#fff;border:2px solid var(--sl);border-radius:6px;padding:8px 12px;font-size:15px}
+.flow i{font-style:normal;color:var(--mut)}
+.flow span.fz{border-style:dashed;border-color:#7d8a92}
+dl{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr);gap:8px 18px;margin:10px 0}
+dt{font-weight:600}dd{margin:0}
+@media(max-width:600px){dl{grid-template-columns:minmax(0,1fr)}dd{margin-bottom:8px}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;font-weight:600;white-space:normal}.stack td:empty{display:none}}
+footer{font-size:14px;color:var(--mut)}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band"><div class="wrap">
+<span class="tab">Challenge 5 · explained from zero</span>
+<h1>A cache is a promise: same inputs, same answer</h1>
+<p class="lede">You saved an answer so you don't have to compute it again. That's only safe if <em>everything</em> that shapes the answer is written on the label you file it under. This page walks through the full request, one stage at a time, and tags each claim with how it was checked.</p>
+<div class="legend">
+<span><span class="ev ran">Ran here</span> executed in this session, output shown</span>
+<span><span class="ev code">Read in source</span> read in a real library's published code</span>
+<span><span class="ev no">Not verified</span> couldn't open the source this session</span>
+</div>
+
+<div class="sim" id="sim">
+<div class="panel">
+<div class="ctl">
+<label for="img">image_id<select id="img"><option value="cup">"cup"</option><option value="book">"book"</option><option value="missing">"missing"</option><option value=" ">" " (blank)</option><option value="__none">None</option></select></label>
+<label for="ver">version<select id="ver"><option value="v1">"v1"</option><option value="v2">"v2"</option><option value="v9">"v9"</option><option value="V1">"V1"</option></select></label>
+<button id="go" type="button">Send request</button>
+<button id="rst" class="ghost" type="button">Restart server</button>
+</div>
+<div class="ctl" style="margin-top:6px">
+<label class="tog" for="down"><input type="checkbox" id="down">Encoder fails on the next call</label>
+<label class="tog" for="bug"><input type="checkbox" id="bug">Bug: key by image only</label>
+</div>
+<ol class="pipe" id="pipe"></ol>
+<div class="resp" id="resp">Press “Send request”. Try cup/v1 twice, then cup/v2.</div>
+</div>
+<div class="panel">
+<div class="stat"><div><b id="calls">0</b><span>encoder calls (the expensive part)</span></div><div><b id="hits">0</b><span>served from cache</span></div></div>
+<table><thead><tr><th>Cache key</th><th>Stored features</th></tr></thead><tbody id="tbl"></tbody></table>
+<ol class="log" id="log" reversed></ol>
+</div>
+</div>
+<p style="font-size:14px;color:var(--mut)">The simulator runs the same rules as <code>feature_api.py</code>. Its toy encoder returns <code>[1 or 2, 10 or 20]</code>, like the test file does.</p>
+</div></header>
+
+<nav class="scroll" aria-label="Sections">
+<a href="#api">API &amp; status codes</a><a href="#validate">Validate first</a><a href="#keys">Cache keys</a><a href="#copies">Copies</a><a href="#fail">Failures</a><a href="#tests">Testing</a><a href="#blip">BLIP-2</a><a href="#limits">Where it simplifies</a><a href="#code">The code</a><a href="#sources">Sources</a>
+</nav>
+
+<section class="band" id="api"><div class="wrap">
+<h2>An API answers every request with a code and a body</h2>
+<p>An <b>API</b> (application programming interface) is a fixed set of requests a program accepts and the answers it promises to give. On the web those answers travel over HTTP. This exercise skips the network: <code>get()</code> just returns a Python tuple <code>(status_code, body)</code>. The <b>status code</b> tells the caller what kind of outcome they got without having to read the body. The <b>body</b> holds the details.</p>
+<table class="stack"><thead><tr><th>Code</th><th>Official phrase</th><th>Python's one-line description</th><th>This API uses it for</th></tr></thead><tbody>
+<tr><td class="num">200</td><td>OK</td><td>Request fulfilled, document follows</td><td>Features returned, from the cache or freshly computed</td></tr>
+<tr><td class="num">400</td><td>Bad Request</td><td>Bad request syntax or unsupported method</td><td>An argument isn't a string, or is blank</td></tr>
+<tr><td class="num">422</td><td>Unprocessable Content</td><td>(none given)</td><td>Well-formed but not a supported version</td></tr>
+<tr><td class="num">404</td><td>Not Found</td><td>Nothing matches the given URI</td><td>No such image</td></tr>
+<tr><td class="num">503</td><td>Service Unavailable</td><td>The server cannot process the request due to a high load</td><td>The encoder crashed; try again later</td></tr>
+</tbody></table>
+<p><span class="ev ran">Ran here</span> The phrases and descriptions come from Python 3.13's <code>http.HTTPStatus</code>. Its source names RFC 9110 (HTTP Semantics) as where they're defined, and keeps <code>UNPROCESSABLE_ENTITY</code> as an older alias for 422.
+<span class="ev no">Not verified</span> I couldn't open RFC 9110 itself this session, so the full official wording isn't quoted here.</p>
+<p><b>Why the family matters:</b> codes in the 4xx range mean <em>the caller</em> did something wrong, so repeating the same request won't help. Codes in the 5xx range mean <em>the server</em> had a problem, and the same request may succeed later. That one distinction drives the retry rules further down.</p>
+</div></section>
+
+<section class="band alt" id="validate"><div class="wrap">
+<h2>Check the inputs before spending anything</h2>
+<p>Treat anything a caller sends as <b>untrusted</b>: it might be <code>None</code>, a number, <code>" "</code>, or a near-miss like <code>"V1"</code>. Running the encoder is the expensive step, so the cheap checks go first and stop the request early. In the simulator, choose <i>None</i> or <i>"v9"</i> and you'll see the encoder counter stay where it is.</p>
+<div class="cols">
+<div class="card"><h3>The order is part of the contract</h3><p>Shape (400), then version (422), then image (404). So <code>("missing","v9")</code> comes back 422, not 404. A client that sends an old version learns that first, whatever image it asked for.</p><p style="font-size:15px;color:var(--mut)">This order is the exercise's design decision, not something HTTP requires. Real APIs choose an order and document it, so clients can depend on it.</p></div>
+<div class="card"><h3>Match exactly, don't “helpfully” fix input</h3><p><code>" cup"</code> gets 404 and <code>"V1"</code> gets 422. If the API quietly stripped spaces or lowercased, two different strings would end up meaning the same thing, and that's how two different requests start sharing a cache entry by accident.</p><p><span class="ev ran">Ran here</span> I tested both edge cases against <code>feature_api.py</code>. Neither reached the encoder.</p></div>
+</div>
+</div></section>
+
+<section class="band" id="keys"><div class="wrap">
+<h2>The cache key must name everything that changes the answer</h2>
+<p>A <b>cache</b> is a lookup table: <i>key → saved result</i>. A <b>hit</b> means the key was already stored and you skip the work. A <b>miss</b> means you do the work, then store the result. A cache is only correct if two requests with the same key would always produce the same result. The encoder's output depends on the image <em>and</em> on the encoder version, so the key has to be <code>("cup","v1")</code>, not just <code>"cup"</code>.</p>
+<p><span class="ev ran">Ran here</span> This is what happens when the key leaves the version out (tick “Bug” in the simulator to watch it):</p>
+<pre class="out"><code>([1, 10], False)
+after upgrade to v2: ([1, 10], True)     # should be [1, 20], computed fresh</code></pre>
+<p>Nothing raises an error. The v2 request gets v1's features back with a normal 200. That's the <b>stale feature</b> problem the challenge is named after: after a model upgrade, every image that was requested before the upgrade quietly keeps its old answer.</p>
+
+<h3>How real tools build keys</h3>
+<dl>
+<dt><code>functools.lru_cache</code></dt><dd><span class="ev ran">Ran here</span> Python's built-in cache builds its key from <em>every</em> argument, so the arguments must be hashable. Passing a list raised <code>TypeError: unhashable type: 'list'</code>. <span class="ev code">Read in source</span> Its default <code>maxsize</code> is 128 entries, so its memory use has a limit.</dd>
+<dt>Hugging Face Hub downloads</dt><dd><span class="ev code">Read in source</span> <code>huggingface_hub/file_download.py</code> (v2.6.0, lines 1153–1165) treats a revision name like <code>main</code> as a label it can move. It looks the name up in <code>refs/main</code> to get a 40-character commit hash (pattern <code>[0-9a-f]{40}</code>, line 82), then keeps files under <code>snapshots/&lt;commit_hash&gt;/</code>. A commit hash can't be changed, so it names one exact state of every file in the model repository.</dd>
+</dl>
+<div class="warn"><h3 style="margin-top:0">Reflection answer: resizing changed, weights didn't. Is the old entry still valid?</h3>
+<p><b>No.</b> <span class="ev code">Read in source</span> In <code>transformers</code>, a model is several separate files: the weights in <code>model.safetensors</code>, the architecture in <code>config.json</code>, and the image resizing and normalization in <code>preprocessor_config.json</code> (<code>utils/__init__.py</code>, lines 292–296). For example, the <code>BlipImageProcessor</code> class defaults to 384×384 bicubic resizing with CLIP mean/std normalization, while <code>Blip2VisionConfig</code> defaults to 224-pixel images. The preprocessor file is what makes the two agree. Edit that file and the encoder gets different pixels, so it produces different features, even though the weights file hasn't changed by one byte.</p>
+<p>That's why the exercise <em>assumes</em> a version ID covers the whole encoder configuration. The Hub's commit-hash cache is how that assumption is met in real tools: change any file and the hash changes, so the key changes.</p></div>
+</div></section>
+
+<section class="band alt" id="copies"><div class="wrap">
+<h2>Give each caller its own copy, never the stored original</h2>
+<p>In Python, a list is <b>mutable</b>: anyone holding a reference to it can change it, and everyone else sees the change. If a cache hands out the very list it stores, one caller's edit corrupts every later answer.</p>
+<p><span class="ev ran">Ran here</span> <code>functools.lru_cache</code> really does behave this way. It hands back the same object each time:</p>
+<pre class="out"><code>a = features("cup", "v1"); a[0] = 999
+second call returns: [999, 10]
+cache_info: CacheInfo(hits=1, misses=1, maxsize=None, currsize=1)</code></pre>
+<p><b>The fix used here:</b> store a <code>tuple</code>, which can't be modified, and return a new <code>list(...)</code> built from it for every response. The stored value can't be changed, and each caller gets a copy it's free to edit.</p>
+</div></section>
+
+<section class="band" id="fail"><div class="wrap">
+<h2>Never cache a failure</h2>
+<p>A 503 says “try again later”, but if the error is stored in the cache, “later” never arrives.</p>
+<p><span class="ev ran">Ran here</span> A cache that stores failures:</p>
+<pre class="out"><code>(503, None) (503, None) encoder attempts: 1</code></pre>
+<p>The second request never reaches the encoder, which has already recovered. The correct version only writes to the cache <em>after</em> encoding succeeds.</p>
+<p><span class="ev code">Read in source</span> Real HTTP clients are built to retry. In <code>urllib3</code> 2.8.0, <code>Retry.is_retry()</code> retries a status code you list in <code>status_forcelist</code> (empty by default). With <code>respect_retry_after_header=True</code> (the default), it also retries 413, 429 and 503 when the server sends a <code>Retry-After</code> header. By default it retries only these methods: GET, HEAD, PUT, DELETE, OPTIONS, TRACE. A cached 503 would turn every one of those retries into a guaranteed failure.</p>
+</div></section>
+
+<section class="band alt" id="tests"><div class="wrap">
+<h2>Test what a caller can observe</h2>
+<div class="cols">
+<div class="card"><h3>Inject the dependency</h3><p><code>FeatureAPI(encode)</code> takes the encoder as an argument. This is <b>dependency injection</b>. Tests pass in a small fake that records each call in <code>calls</code>, so they can count encoder calls without a real model.</p></div>
+<div class="card"><h3>Assert behaviour, not internals</h3><p>The tests never look inside <code>self.cache</code>. They check what a caller can see: the response, the <code>cached</code> flag, and how many times the encoder ran. You could swap the dict for a database and the tests would still be valid.</p></div>
+<div class="card"><h3>One instance, one cache</h3><p>The last assertion builds a new <code>FeatureAPI</code> and expects <code>cached: False</code>. The cache is created in <code>__init__</code>, so instances never share one. A cache defined at class level <em>would</em> be shared by every instance.</p></div>
+</div>
+</div></section>
+
+<section class="band" id="blip"><div class="wrap">
+<h2>BLIP-2: where a feature cache would sit</h2>
+<p>BLIP-2 connects a <b>frozen</b> image model to a <b>frozen</b> language model through a small trainable bridge called the <b>Q-Former</b>. “Frozen” means the weights don't change during training. It does <em>not</em> mean the model is skipped when the system runs.</p>
+<div class="flow" aria-label="BLIP-2 data flow">
+<span>Image → preprocessor</span><i>→</i><span class="fz">Vision encoder (frozen)<br><small>257 × 1408 numbers</small></span><i>→</i><span>Q-Former + 32 queries<br><small>32 × 768</small></span><i>→</i><span>Linear projection</span><i>→</i><span class="fz">Language model (frozen)</span>
+</div>
+<p><span class="ev code">Read in source</span> All figures come from Hugging Face <code>transformers</code> 5.26.0, <code>models/blip_2/</code>, whose example checkpoint is <code>Salesforce/blip2-opt-2.7b</code>. They are the library's config defaults:</p>
+<table class="stack"><thead><tr><th>Part</th><th>Setting in code</th><th>What it means</th></tr></thead><tbody>
+<tr><td>Vision encoder</td><td>hidden 1408, 39 layers, image 224, patch 14</td><td>(224÷14)² = 256 patches + 1 class token = 257 vectors (embedding code, lines 191–200)</td></tr>
+<tr><td>Learned queries</td><td><code>num_query_tokens = 32</code>; shape (1, 32, 768), line 966</td><td>32 learned vectors that pull out the information the language model needs</td></tr>
+<tr><td>Q-Former</td><td>hidden 768, 12 layers, cross-attention every 2 layers</td><td>The queries attend to the image vectors (<code>encoder_hidden_states=image_embeds</code>)</td></tr>
+<tr><td>Projection</td><td><code>nn.Linear(768, LLM hidden size)</code>, line 1474</td><td>Converts query outputs into the language model's input format</td></tr>
+</tbody></table>
+<p>The vision encoder's output is 257 × 1408 = 361,856 numbers. The Q-Former reduces it to 32 × 768 = 24,576 numbers (my arithmetic on the config values).</p>
+<h3>Why fewer trainable parameters doesn't mean faster answers</h3>
+<p><span class="ev code">Read in source</span> At lines 1531–1565 the model calls <code>self.vision_model(...)</code>, then <code>self.qformer(...)</code>, then <code>self.language_projection(...)</code>, and that happens on every forward pass. The frozen vision encoder runs in full every time. “Trainable parameters” measures how much training work there is, not how long a request takes. That's the opening the exercise uses: if the pixels and the vision weights are both unchanged, the vision output is a good candidate for caching.</p>
+<p><b>The further down the pipeline you cache, the longer the key.</b> If you cache right after the vision encoder, the key needs the image, the preprocessing, and the vision weights. If you cache after the Q-Former, it also needs the Q-Former weights, which <em>do</em> change whenever the bridge is retrained.</p>
+<div class="warn"><span class="ev no">Not verified</span> I couldn't open the paper this session (arxiv.org was blocked). These claims come only from your challenge brief and haven't been checked here: the paper's VQA results, its comparison of trainable-parameter counts, and the details in Figure 1 and Section 3.1. Check the abstract and Section 3.1 for the Q-Former's parameter count and what it's initialized from. The numbers in the table above describe the library's code, which may not match the paper's wording exactly.</div>
+</div></section>
+
+<section class="band alt" id="limits"><div class="wrap">
+<h2>Where the exercise is simpler than production</h2>
+<p>The reference solution is correct <em>under its stated assumptions</em>. These are the gaps you'd close before shipping it:</p>
+<table class="stack"><thead><tr><th>Assumption</th><th>What goes wrong in practice</th><th>Usual fix</th></tr></thead><tbody>
+<tr><td>“v1” names the whole config</td><td>A name is a label someone can move. Redeploy “v1” with new resizing and the cache serves stale features.</td><td>Key on an unchangeable ID, like the Hub's commit hash, or a hash of weights plus preprocessing</td></tr>
+<tr><td>Unbounded dict</td><td>Memory grows with every new (image, version) pair, including old versions nobody uses anymore</td><td>A size limit (like <code>lru_cache</code>'s default of 128) or removing old versions</td></tr>
+<tr><td>Single-threaded</td><td>Two requests that miss at the same moment both run the encoder</td><td>A lock per key, so one computes and the other waits</td></tr>
+<tr><td>In-memory only</td><td>A restart wipes the cache, so the first requests after it are all slow</td><td>A shared or on-disk cache, still keyed the same way</td></tr>
+<tr><td>Encoder is deterministic</td><td>The same input must always produce the same output. If it doesn't, “cached” and “fresh” answers can differ.</td><td>Run the model in evaluation mode with fixed settings, and test it</td></tr>
+</tbody></table>
+</div></section>
+
+<section class="band" id="code"><div class="wrap">
+<h2>The implementation, line by line</h2>
+<button class="ghost copy" id="cp" type="button">Copy</button>
+<pre id="src"><code>class FeatureAPI:
+    def __init__(self, encode):
+        self.encode, self.cache = encode, {}          # one cache per instance
+
+    def get(self, image_id, version):
+        for value in (image_id, version):             # 1. shape check
+            if not isinstance(value, str) or not value.strip():
+                return 400, {"error": "invalid_request"}
+        if version not in {"v1", "v2"}:               # 2. version before image
+            return 422, {"error": "unknown_version"}
+        if image_id not in {"cup", "book"}:           # 3. exact match
+            return 404, {"error": "unknown_image"}
+
+        key = (image_id, version)                     # every dependency
+        cached = key in self.cache
+        if not cached:
+            try:
+                features = tuple(self.encode(image_id, version))  # can't be modified
+            except RuntimeError:
+                return 503, {"error": "encoder_unavailable"}      # not stored
+            self.cache[key] = features                # store only on success
+        return 200, {"features": list(self.cache[key]),           # fresh copy
+                     "cached": cached}</code></pre>
+<h3>Practice next</h3>
+<p>1) Tick “Bug” in the simulator and find the first test assertion that fails. (It's the <code>("cup","v2")</code> check.) 2) Add a <code>preprocess_id</code> argument and include it in the key, then write a test showing that a resize change forces a fresh encoder call. 3) Limit the cache to 2 entries and decide which entry to remove first.</p>
+</div></section>
+
+<footer class="band alt" id="sources"><div class="wrap">
+<h2 style="font-size:24px">Sources checked in this session</h2>
+<p>Executed: Python 3.13.18 demos for <code>lru_cache</code> aliasing, missing-version keys, cached failures and hashability; <code>http.HTTPStatus</code>; <code>feature_api.py</code> and its tests. Read from published packages downloaded from PyPI: <code>transformers</code> 5.26.0 (<code>models/blip_2/configuration_blip_2.py</code>, <code>modeling_blip_2.py</code>, <code>models/blip/image_processing_blip.py</code>, <code>utils/__init__.py</code>), <code>huggingface_hub</code> 2.6.0 (<code>file_download.py</code>), <code>urllib3</code> 2.8.0 (<code>util/retry.py</code>). Not reachable this session: arxiv.org (BLIP-2 paper, Li et al., 2023) and rfc-editor.org (RFC 9110, RFC 9111).</p>
+</div></footer>
+
+<script>{
+const IMGS=["cup","book"],VERS=["v1","v2"];
+const st={cache:new Map(),calls:0,hits:0,log:[]};
+const $=id=>document.getElementById(id);
+const stages=[["Shape check","str and not blank?"],["Version known?","exact: v1, v2"],["Image known?","exact: cup, book"],["Cache lookup","key in cache?"],["Run encoder","expensive; store only on success"]];
+function keyOf(i,v){return $("bug").checked?JSON.stringify(i):JSON.stringify([i,v])}
+function render(res,marks){
+  $("pipe").innerHTML=stages.map((s,k)=>{const m=marks[k]||["skip","skipped"];return `<li class="${m[0]}"><span class="n">${k+1}</span><span><b>${s[0]}</b><br><span class="why">${s[1]}</span></span><span class="st">${m[1]}</span></li>`}).join("");
+  $("resp").textContent=res?`(${res[0]}, ${JSON.stringify(res[1])})`:"Press “Send request”.";
+  $("calls").textContent=st.calls;$("hits").textContent=st.hits;
+  const tb=$("tbl");tb.textContent="";
+  if(!st.cache.size){const r=tb.insertRow();const c=r.insertCell();c.colSpan=2;c.textContent="empty";c.style.color="#4a4f55"}
+  for(const [k,v] of st.cache){const r=tb.insertRow();r.insertCell().textContent=k;r.insertCell().textContent="("+v.join(", ")+")"}
+  const lg=$("log");lg.textContent="";for(const l of st.log.slice(-8).reverse()){const li=document.createElement("li");li.textContent=l;lg.appendChild(li)}
+}
+function get(i,v){
+  const marks=[];
+  if([i,v].some(x=>typeof x!=="string"||!x.trim())){marks[0]=["stop","400"];return [[400,{error:"invalid_request"}],marks]}
+  marks[0]=["pass","ok"];
+  if(!VERS.includes(v)){marks[1]=["stop","422"];return [[422,{error:"unknown_version"}],marks]}
+  marks[1]=["pass","ok"];
+  if(!IMGS.includes(i)){marks[2]=["stop","404"];return [[404,{error:"unknown_image"}],marks]}
+  marks[2]=["pass","ok"];
+  const key=keyOf(i,v),hit=st.cache.has(key);
+  marks[3]=hit?["pass","hit"]:["pass","miss"];
+  if(!hit){
+    st.calls++;
+    if($("down").checked){$("down").checked=false;marks[4]=["stop","503, not stored"];return [[503,{error:"encoder_unavailable"}],marks]}
+    st.cache.set(key,Object.freeze([i==="cup"?1:2,v==="v1"?10:20]));marks[4]=["pass","computed"];
+  } else {st.hits++}
+  return [[200,{features:[...st.cache.get(key)],cached:hit}],marks];
+}
+$("go").addEventListener("click",()=>{
+  const iv=$("img").value,i=iv==="__none"?null:iv,v=$("ver").value;
+  const [res,marks]=get(i,v);
+  st.log.push(`get(${i===null?"None":JSON.stringify(i)}, ${JSON.stringify(v)}) → ${res[0]}${res[1].cached===true?" cached":""}`);
+  render(res,marks);
+});
+$("rst").addEventListener("click",()=>{st.cache.clear();st.calls=0;st.hits=0;st.log=[];render(null,[])});
+$("bug").addEventListener("change",()=>{st.log.push($("bug").checked?"bug ON: key ignores version":"bug OFF")});
+$("cp").addEventListener("click",async()=>{try{await navigator.clipboard.writeText($("src").textContent);$("cp").textContent="Copied"}catch(e){$("cp").textContent="Select & copy"}});
+render(null,[]);
+}</script>
+</body>
+</html>
