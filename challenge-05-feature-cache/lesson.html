@@ -81,10 +81,56 @@ dl{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr);gap:8px 18px;
 dt{font-weight:600}dd{margin:0}
 @media(max-width:600px){dl{grid-template-columns:minmax(0,1fr)}dd{margin-bottom:8px}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;font-weight:600;white-space:normal}.stack td:empty{display:none}}
 footer{font-size:14px;color:var(--mut)}
+/* illustrations */
+.figs{display:flex;flex-wrap:wrap;gap:18px;margin:18px 0}
+.figs figure{margin:0;flex:1 1 300px;max-width:560px;background:#fff;border:1px solid var(--rule);border-radius:8px;padding:14px}
+.figs figure.wide{flex-basis:100%;max-width:none}
+figcaption{font-size:14px;color:var(--mut);margin-top:10px;line-height:1.45}
+figcaption b{color:var(--ink)}
+svg.ill{width:100%;height:auto;display:block;max-width:440px;margin:0 auto}
+svg.ill text{font-family:Inter,system-ui,sans-serif;fill:#121212}
+svg.ill .m{font-family:ui-monospace,Menlo,monospace}
+svg.ill .g{fill:#4a4f55}svg.ill .r{fill:#a40d07}svg.ill .s{fill:#2e6f8e}svg.ill .w{fill:#fff}svg.ill .lt{fill:#aab4ba}
+.env{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.env .nd{background:#fff;border:2px solid var(--ink);border-radius:6px;padding:8px 12px;font-weight:600}
+.env .nd small{display:block;font-weight:400;color:var(--mut);font-size:13px}
+.env .api{background:var(--ink);color:#fff}
+.env .ar{color:var(--mut);font:14px ui-monospace,Menlo,monospace;white-space:nowrap}
+.env .ar::after{content:" →";font-family:Inter,sans-serif}
+.tuple{display:flex;border:2px solid var(--sl);border-radius:6px;overflow:hidden;font:14px ui-monospace,Menlo,monospace}
+.tuple span{padding:8px 10px}.tuple .sc{background:var(--sl);color:#fff;font-weight:600}
+.tuple .bd{background:#eef5f9;overflow-wrap:anywhere}
+.fault{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));margin-top:14px;border-radius:6px;overflow:hidden}
+.fault div{padding:12px 14px;font-size:15px}.fault b{display:block;font-size:16px}
+.f4{background:#fde4e2}.f5{background:#dff0e5}
+.scroll{overflow-x:auto}.mx th,.mx td{text-align:center}.mx td:first-child{white-space:nowrap}
+@media(max-width:600px){.mx th,.mx td{padding:6px 4px}.mx th{font-size:12px}}.mx th:first-child,.mx td:first-child{text-align:left}.mx td:last-child{text-align:left}
+.dot{display:inline-block;width:14px;height:14px;border-radius:50%;background:var(--sl);vertical-align:-2px}
+.dot.x{background:var(--red);border-radius:2px}.dot.o{background:none;border:2px solid #b9c4ca}
+.lane{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:10px 0}
+.lane .lab{flex:0 0 100%;font-weight:600;font-size:15px}.lab.r{color:#a40d07}.lab.s{color:var(--sl)}
+.chip{background:#fff;border:1.5px solid #9fb2bc;border-radius:16px;padding:5px 11px;font-size:14px;white-space:nowrap}
+.chip.bad{border-color:var(--red);background:#fff5f4;color:#a40d07}.chip.ok{border-color:var(--sl);background:#eef5f9;color:var(--sl)}
+i.to{font-style:normal;color:var(--mut)}
+.pipe2{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:16px 0}
+.pipe2>div{border-radius:6px;padding:8px 12px;font-size:15px;font-weight:600;display:flex;flex-direction:column;justify-content:center}
+.pipe2 small{font-weight:400;font-size:13px;color:var(--mut)}
+.pipe2 .st2{background:#fff;border:2px solid #9fb2bc}
+.pipe2 .fz{background:#dbeaf5;border:2px dashed #6b8796}
+.pipe2 .tr{background:var(--sl);color:#fff;border:2px solid var(--sl)}.pipe2 .tr small{color:#dbe8ef}
+.pipe2 .pin{background:#fff5f4;border:2px solid var(--red);color:#a40d07}.pipe2 .pin small{color:#7a2a25}
+.pipe2 i.to{align-self:center}
+.key{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;color:var(--mut)}
+.sw{display:inline-block;width:16px;height:12px;border-radius:2px;vertical-align:-1px;margin-inline-end:5px}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<marker id="as" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#2e6f8e"/></marker>
+<marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#e3120b"/></marker>
+<marker id="ak" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#121212"/></marker>
+</defs></svg>
 <header class="band"><div class="wrap">
 <span class="tab">Challenge 5 · explained from zero</span>
 <h1>A cache is a promise: same inputs, same answer</h1>
@@ -126,6 +172,11 @@ footer{font-size:14px;color:var(--mut)}
 <section class="band" id="api"><div class="wrap">
 <h2>An API answers every request with a code and a body</h2>
 <p>An <b>API</b> (application programming interface) is a fixed set of requests a program accepts and the answers it promises to give. On the web those answers travel over HTTP. This exercise skips the network: <code>get()</code> just returns a Python tuple <code>(status_code, body)</code>. The <b>status code</b> tells the caller what kind of outcome they got without having to read the body. The <b>body</b> holds the details.</p>
+<div class="figs"><figure class="wide">
+<div class="env"><div class="nd">Caller<small>a test, an app, a web handler</small></div><span class="ar">get("cup", "v1")</span><div class="nd api">FeatureAPI</div><span class="ar">returns</span><div class="tuple"><span class="sc">200</span><span class="bd">{"features": [1, 10], "cached": false}</span></div></div>
+<div class="fault"><div class="f4"><b>4xx: the caller's mistake</b>400, 404, 422. Sending the same request again gets the same error. Fix the request instead.</div><div class="f5"><b>5xx: the server's problem</b>503. The same request may succeed later. Wait, then retry.</div></div>
+<figcaption><b>One request, one answer.</b> The tuple has two parts: a status code the caller can branch on, and a body with the details. The code's first digit already says who has to act.</figcaption>
+</figure></div>
 <table class="stack"><thead><tr><th>Code</th><th>Official phrase</th><th>Python's one-line description</th><th>This API uses it for</th></tr></thead><tbody>
 <tr><td class="num">200</td><td>OK</td><td>Request fulfilled, document follows</td><td>Features returned, from the cache or freshly computed</td></tr>
 <tr><td class="num">400</td><td>Bad Request</td><td>Bad request syntax or unsupported method</td><td>An argument isn't a string, or is blank</td></tr>
@@ -135,7 +186,7 @@ footer{font-size:14px;color:var(--mut)}
 </tbody></table>
 <p><span class="ev ran">Ran here</span> The phrases and descriptions come from Python 3.13's <code>http.HTTPStatus</code>. Its source names RFC 9110 (HTTP Semantics) as where they're defined, and keeps <code>UNPROCESSABLE_ENTITY</code> as an older alias for 422.
 <span class="ev no">Not verified</span> I couldn't open RFC 9110 itself this session, so the full official wording isn't quoted here.</p>
-<p><b>Why the family matters:</b> codes in the 4xx range mean <em>the caller</em> did something wrong, so repeating the same request won't help. Codes in the 5xx range mean <em>the server</em> had a problem, and the same request may succeed later. That one distinction drives the retry rules further down.</p>
+<p>The 4xx-versus-5xx split in the diagram decides the retry rules further down: only a 5xx is worth trying again.</p>
 </div></section>
 
 <section class="band alt" id="validate"><div class="wrap">
@@ -145,6 +196,10 @@ footer{font-size:14px;color:var(--mut)}
 <div class="card"><h3>The order is part of the contract</h3><p>Shape (400), then version (422), then image (404). So <code>("missing","v9")</code> comes back 422, not 404. A client that sends an old version learns that first, whatever image it asked for.</p><p style="font-size:15px;color:var(--mut)">This order is the exercise's design decision, not something HTTP requires. Real APIs choose an order and document it, so clients can depend on it.</p></div>
 <div class="card"><h3>Match exactly, don't “helpfully” fix input</h3><p><code>" cup"</code> gets 404 and <code>"V1"</code> gets 422. If the API quietly stripped spaces or lowercased, two different strings would end up meaning the same thing, and that's how two different requests start sharing a cache entry by accident.</p><p><span class="ev ran">Ran here</span> I tested both edge cases against <code>feature_api.py</code>. Neither reached the encoder.</p></div>
 </div>
+<div class="figs"><figure class="wide">
+<div class="scroll"><table class="mx" id="mx"><thead><tr><th>Request (image, version)</th><th>Shape</th><th>Version</th><th>Image</th><th>Encoder</th><th>Result</th></tr></thead><tbody></tbody></table></div>
+<figcaption><span class="dot"></span> passed &nbsp; <span class="dot x"></span> stopped here &nbsp; <span class="dot o"></span> never reached. <b>Each request stops at the first gate it fails.</b> These rows are computed live by the same rules as the simulator. In the third row, the image and the version are both unknown, and the result is still 422, because version is checked first. Only the last row ever costs an encoder call.</figcaption>
+</figure></div>
 </div></section>
 
 <section class="band" id="keys"><div class="wrap">
@@ -154,12 +209,73 @@ footer{font-size:14px;color:var(--mut)}
 <pre class="out"><code>([1, 10], False)
 after upgrade to v2: ([1, 10], True)     # should be [1, 20], computed fresh</code></pre>
 <p>Nothing raises an error. The v2 request gets v1's features back with a normal 200. That's the <b>stale feature</b> problem the challenge is named after: after a model upgrade, every image that was requested before the upgrade quietly keeps its old answer.</p>
+<div class="figs">
+<figure><svg class="ill" viewBox="0 0 320 236" role="img" aria-label="A cabinet with four drawers labelled by image and version. A cup v2 request opens the cup v2 drawer.">
+<rect x="12" y="14" width="168" height="208" rx="6" fill="#e3ecf0" stroke="#2e6f8e" stroke-width="2"/>
+<rect x="24" y="26" width="144" height="40" rx="4" fill="#fff" stroke="#9fb2bc"/><text x="96" y="51" text-anchor="middle" class="m" font-size="14">(cup, v1)</text>
+<rect x="24" y="74" width="144" height="40" rx="4" fill="#eef5f9" stroke="#2e6f8e" stroke-width="2.5"/><text x="96" y="99" text-anchor="middle" class="m s" font-size="14" font-weight="600">(cup, v2)</text>
+<rect x="24" y="122" width="144" height="40" rx="4" fill="#fff" stroke="#9fb2bc"/><text x="96" y="147" text-anchor="middle" class="m" font-size="14">(book, v1)</text>
+<rect x="24" y="170" width="144" height="40" rx="4" fill="#fff" stroke="#9fb2bc"/><text x="96" y="195" text-anchor="middle" class="m" font-size="14">(book, v2)</text>
+<rect x="206" y="68" width="104" height="52" rx="6" fill="#fff" stroke="#121212" stroke-width="1.5"/>
+<text x="258" y="88" text-anchor="middle" font-size="12" class="g">request</text>
+<text x="258" y="108" text-anchor="middle" font-size="14" font-weight="600" class="m">cup, v2</text>
+<line x1="204" y1="94" x2="172" y2="94" stroke="#2e6f8e" stroke-width="2.5" marker-end="url(#as)"/>
+<text x="258" y="148" text-anchor="middle" font-size="13" font-weight="600" class="s">its own drawer</text>
+<text x="258" y="168" text-anchor="middle" font-size="13" class="m s">[1, 20]</text>
+</svg><figcaption><b>Correct: key = (image, version).</b> There are four drawers, and a v2 request can only open a v2 drawer. After an upgrade, the first v2 request misses and computes fresh features.</figcaption></figure>
+<figure><svg class="ill" viewBox="0 0 320 236" role="img" aria-label="A cabinet with only two drawers, cup and book. A cup v2 request opens the cup drawer and finds the card saved by v1.">
+<rect x="12" y="14" width="168" height="208" rx="6" fill="#fdf0ef" stroke="#e3120b" stroke-width="2"/>
+<rect x="24" y="26" width="144" height="94" rx="4" fill="#fff" stroke="#e3120b" stroke-width="2.5"/><text x="38" y="48" class="m" font-size="14" font-weight="600">cup</text>
+<rect x="40" y="60" width="112" height="48" rx="4" fill="#fff5f4" stroke="#e3120b" stroke-dasharray="4 3"/>
+<text x="96" y="81" text-anchor="middle" class="m" font-size="14">[1, 10]</text><text x="96" y="99" text-anchor="middle" class="r" font-size="11">saved by v1</text>
+<rect x="24" y="128" width="144" height="82" rx="4" fill="#fff" stroke="#9fb2bc"/><text x="38" y="150" class="m" font-size="14">book</text>
+<rect x="206" y="46" width="104" height="52" rx="6" fill="#fff" stroke="#121212" stroke-width="1.5"/>
+<text x="258" y="66" text-anchor="middle" font-size="12" class="g">request</text>
+<text x="258" y="86" text-anchor="middle" font-size="14" font-weight="600" class="m">cup, v2</text>
+<line x1="204" y1="72" x2="172" y2="72" stroke="#e3120b" stroke-width="2.5" marker-end="url(#ar)"/>
+<text x="258" y="128" text-anchor="middle" font-size="13" font-weight="600" class="r">gets v1's answer</text>
+<text x="258" y="148" text-anchor="middle" font-size="12" class="m r">200, cached</text>
+</svg><figcaption><b>Bug: key = image only.</b> There are only two drawers. The v2 request opens the cup drawer and gets the card v1 left there, with no error and status 200.</figcaption></figure>
+</div>
 
 <h3>How real tools build keys</h3>
 <dl>
 <dt><code>functools.lru_cache</code></dt><dd><span class="ev ran">Ran here</span> Python's built-in cache builds its key from <em>every</em> argument, so the arguments must be hashable. Passing a list raised <code>TypeError: unhashable type: 'list'</code>. <span class="ev code">Read in source</span> Its default <code>maxsize</code> is 128 entries, so its memory use has a limit.</dd>
 <dt>Hugging Face Hub downloads</dt><dd><span class="ev code">Read in source</span> <code>huggingface_hub/file_download.py</code> (v2.6.0, lines 1153–1165) treats a revision name like <code>main</code> as a label it can move. It looks the name up in <code>refs/main</code> to get a 40-character commit hash (pattern <code>[0-9a-f]{40}</code>, line 82), then keeps files under <code>snapshots/&lt;commit_hash&gt;/</code>. A commit hash can't be changed, so it names one exact state of every file in the model repository.</dd>
 </dl>
+<div class="figs"><figure><svg class="ill" viewBox="0 0 320 300" role="img" aria-label="refs/main points to hash B. The folder for hash A holds the earlier files; the folder for hash B holds the same weights and config but an edited preprocessor config.">
+<rect x="10" y="8" width="112" height="32" rx="4" fill="#fff" stroke="#121212" stroke-width="1.5"/>
+<text x="66" y="29" text-anchor="middle" class="m" font-size="13">refs/main</text>
+<line x1="124" y1="24" x2="188" y2="24" stroke="#2e6f8e" stroke-width="2" marker-end="url(#as)"/>
+<rect x="192" y="8" width="118" height="32" rx="4" fill="#eef5f9" stroke="#2e6f8e" stroke-width="2"/>
+<text x="251" y="29" text-anchor="middle" font-size="13" font-weight="600" class="s">hash B</text>
+<text x="66" y="56" text-anchor="middle" font-size="11" class="g">a name that can move</text>
+<text x="251" y="56" text-anchor="middle" font-size="11" class="g">a fixed ID</text>
+<rect x="10" y="70" width="300" height="100" rx="6" fill="#f4f6f7" stroke="#9fb2bc" stroke-dasharray="5 4"/>
+<text x="22" y="92" class="m" font-size="12.5" font-weight="600">snapshots/hash A/</text><text x="298" y="92" text-anchor="end" font-size="11" class="g">earlier commit</text>
+<text x="34" y="116" class="m g" font-size="12">config.json</text>
+<text x="34" y="136" class="m g" font-size="12">model.safetensors</text>
+<text x="34" y="156" class="m g" font-size="12">preprocessor_config.json</text>
+<rect x="10" y="186" width="300" height="104" rx="6" fill="#fff" stroke="#2e6f8e" stroke-width="2"/>
+<text x="22" y="208" class="m s" font-size="12.5" font-weight="600">snapshots/hash B/</text><text x="298" y="208" text-anchor="end" font-size="11" class="s">current</text>
+<text x="34" y="232" class="m" font-size="12">config.json</text><text x="298" y="232" text-anchor="end" font-size="11" class="g">unchanged</text>
+<text x="34" y="252" class="m" font-size="12">model.safetensors</text><text x="298" y="252" text-anchor="end" font-size="11" class="g">unchanged</text>
+<text x="34" y="272" class="m r" font-size="12" font-weight="600">preprocessor_config.json</text><text x="298" y="272" text-anchor="end" font-size="11" font-weight="600" class="r">edited</text>
+</svg><figcaption><b>How the Hugging Face Hub caches downloads</b>, following the layout in <code>file_download.py</code>. The name <code>main</code> can be moved to a new commit, but each commit hash is fixed. Editing only the preprocessor file creates a new hash and a new folder, so a cache keyed on the hash can never serve the old features. “hash A/B” stand in for real 40-character hashes.</figcaption></figure>
+<figure><svg class="ill" viewBox="0 0 320 300" role="img" aria-label="Four inputs feed the features: the image, preprocessing settings, model config, and weights. All four must be in the key.">
+<rect x="10" y="10" width="140" height="40" rx="5" fill="#fff" stroke="#121212" stroke-width="1.5"/><text x="80" y="35" text-anchor="middle" font-size="13" font-weight="600">image pixels</text>
+<rect x="170" y="10" width="140" height="40" rx="5" fill="#fff5f4" stroke="#e3120b" stroke-width="2"/><text x="240" y="29" text-anchor="middle" font-size="12.5" font-weight="600" class="r">preprocessing</text><text x="240" y="43" text-anchor="middle" font-size="10.5" class="m r">resize · normalize</text>
+<rect x="10" y="66" width="140" height="40" rx="5" fill="#fff" stroke="#9fb2bc"/><text x="80" y="91" text-anchor="middle" font-size="12.5" class="m">config.json</text>
+<rect x="170" y="66" width="140" height="40" rx="5" fill="#fff" stroke="#9fb2bc"/><text x="240" y="91" text-anchor="middle" font-size="12.5" class="m">model.safetensors</text>
+<rect x="3" y="3" width="314" height="110" rx="8" fill="none" stroke="#2e6f8e" stroke-width="1.6" stroke-dasharray="5 4"/>
+<line x1="160" y1="114" x2="160" y2="156" stroke="#2e6f8e" stroke-width="2" marker-end="url(#as)"/>
+<text x="168" y="140" font-size="11" class="g">all four feed the encoder</text>
+<rect x="95" y="160" width="130" height="44" rx="6" fill="#121212"/><text x="160" y="187" text-anchor="middle" font-size="13.5" font-weight="600" class="w">encoder</text>
+<line x1="160" y1="204" x2="160" y2="232" stroke="#121212" stroke-width="1.6" marker-end="url(#ak)"/>
+<rect x="85" y="236" width="150" height="34" rx="5" fill="#eef5f9" stroke="#2e6f8e" stroke-width="2"/><text x="160" y="258" text-anchor="middle" font-size="13" font-weight="600" class="s">features</text>
+<text x="160" y="292" text-anchor="middle" font-size="11.5" class="g">change any box above → different features</text>
+</svg><figcaption><b>Reflection, drawn.</b> The weights are only one of four inputs. Change the red box (resizing) and the features change, even if the weights file doesn't change at all. So every one of these boxes has to be covered by the cache key, either directly or through a version ID.</figcaption></figure>
+</div>
 <div class="warn"><h3 style="margin-top:0">Reflection answer: resizing changed, weights didn't. Is the old entry still valid?</h3>
 <p><b>No.</b> <span class="ev code">Read in source</span> In <code>transformers</code>, a model is several separate files: the weights in <code>model.safetensors</code>, the architecture in <code>config.json</code>, and the image resizing and normalization in <code>preprocessor_config.json</code> (<code>utils/__init__.py</code>, lines 292–296). For example, the <code>BlipImageProcessor</code> class defaults to 384×384 bicubic resizing with CLIP mean/std normalization, while <code>Blip2VisionConfig</code> defaults to 224-pixel images. The preprocessor file is what makes the two agree. Edit that file and the encoder gets different pixels, so it produces different features, even though the weights file hasn't changed by one byte.</p>
 <p>That's why the exercise <em>assumes</em> a version ID covers the whole encoder configuration. The Hub's commit-hash cache is how that assumption is met in real tools: change any file and the hash changes, so the key changes.</p></div>
@@ -172,6 +288,32 @@ after upgrade to v2: ([1, 10], True)     # should be [1, 20], computed fresh</co
 <pre class="out"><code>a = features("cup", "v1"); a[0] = 999
 second call returns: [999, 10]
 cache_info: CacheInfo(hits=1, misses=1, maxsize=None, currsize=1)</code></pre>
+<div class="figs">
+<figure><svg class="ill" viewBox="0 0 320 196" role="img" aria-label="Callers A and B both point at the same stored list. A sets the first element to 999 and B then receives 999.">
+<rect x="10" y="14" width="86" height="34" rx="5" fill="#fff" stroke="#121212" stroke-width="1.5"/><text x="53" y="36" text-anchor="middle" font-size="13" font-weight="600">caller A</text>
+<text x="53" y="68" text-anchor="middle" font-size="11.5" class="m r">a[0] = 999</text>
+<rect x="224" y="14" width="86" height="34" rx="5" fill="#fff" stroke="#121212" stroke-width="1.5"/><text x="267" y="36" text-anchor="middle" font-size="13" font-weight="600">caller B</text>
+<line x1="70" y1="76" x2="116" y2="98" stroke="#e3120b" stroke-width="2" marker-end="url(#ar)"/>
+<line x1="252" y1="50" x2="204" y2="98" stroke="#e3120b" stroke-width="2" marker-end="url(#ar)"/>
+<rect x="105" y="100" width="110" height="46" rx="5" fill="#fff5f4" stroke="#e3120b" stroke-width="2"/>
+<text x="160" y="129" text-anchor="middle" class="m r" font-size="15" font-weight="600">[999, 10]</text>
+<text x="160" y="164" text-anchor="middle" font-size="11.5" class="g">the one list inside the cache</text>
+<text x="160" y="186" text-anchor="middle" font-size="12" font-weight="600" class="r">B now receives [999, 10]</text>
+</svg><figcaption><b>Wrong: hand out the stored list.</b> Both callers hold a reference to the same object. That's exactly what <code>lru_cache</code> did in the demo above.</figcaption></figure>
+<figure><svg class="ill" viewBox="0 0 320 196" role="img" aria-label="A locked tuple in the cache; list() gives each caller a separate copy, so A's edit doesn't reach B.">
+<rect x="105" y="10" width="110" height="46" rx="5" fill="#eef5f9" stroke="#2e6f8e" stroke-width="2"/>
+<text x="160" y="39" text-anchor="middle" class="m s" font-size="15" font-weight="600">(1, 10)</text>
+<g transform="translate(224,18)"><rect x="0" y="9" width="16" height="12" rx="2" fill="#2e6f8e"/><path d="M3.5 9V6a4.5 4.5 0 0 1 9 0v3" fill="none" stroke="#2e6f8e" stroke-width="2.2"/></g>
+<text x="160" y="74" text-anchor="middle" font-size="11.5" class="g">stored tuple: can't be changed</text>
+<line x1="132" y1="82" x2="84" y2="116" stroke="#2e6f8e" stroke-width="2" marker-end="url(#as)"/>
+<line x1="188" y1="82" x2="236" y2="116" stroke="#2e6f8e" stroke-width="2" marker-end="url(#as)"/>
+<text x="160" y="106" text-anchor="middle" font-size="11" class="m g">list(...)</text>
+<rect x="15" y="120" width="120" height="40" rx="5" fill="#fff" stroke="#9fb2bc"/><text x="75" y="145" text-anchor="middle" class="m" font-size="14">[999, 10]</text>
+<text x="75" y="180" text-anchor="middle" font-size="11.5" class="g">A's own copy, edited</text>
+<rect x="185" y="120" width="120" height="40" rx="5" fill="#fff" stroke="#2e6f8e" stroke-width="2"/><text x="245" y="145" text-anchor="middle" class="m s" font-size="14" font-weight="600">[1, 10]</text>
+<text x="245" y="180" text-anchor="middle" font-size="11.5" class="s">B's copy is still correct</text>
+</svg><figcaption><b>Right: store a tuple, return a fresh list.</b> A caller's edits stay in its own copy.</figcaption></figure>
+</div>
 <p><b>The fix used here:</b> store a <code>tuple</code>, which can't be modified, and return a new <code>list(...)</code> built from it for every response. The stored value can't be changed, and each caller gets a copy it's free to edit.</p>
 </div></section>
 
@@ -181,6 +323,11 @@ cache_info: CacheInfo(hits=1, misses=1, maxsize=None, currsize=1)</code></pre>
 <p><span class="ev ran">Ran here</span> A cache that stores failures:</p>
 <pre class="out"><code>(503, None) (503, None) encoder attempts: 1</code></pre>
 <p>The second request never reaches the encoder, which has already recovered. The correct version only writes to the cache <em>after</em> encoding succeeds.</p>
+<div class="figs"><figure class="wide">
+<div class="lane"><span class="lab r">Wrong: stores the failure</span><span class="chip">request 1</span><i class="to">→</i><span class="chip bad">encoder fails</span><i class="to">→</i><span class="chip bad">503 saved in cache</span><i class="to">→</i><span class="chip">request 2</span><i class="to">→</i><span class="chip bad">cache hit: 503 again</span></div>
+<div class="lane"><span class="lab s">Right: stores only successes</span><span class="chip">request 1</span><i class="to">→</i><span class="chip bad">encoder fails</span><i class="to">→</i><span class="chip">503, nothing saved</span><i class="to">→</i><span class="chip">request 2</span><i class="to">→</i><span class="chip ok">encoder: [7, 8]</span><i class="to">→</i><span class="chip ok">saved, 200</span><i class="to">→</i><span class="chip">request 3</span><i class="to">→</i><span class="chip ok">cache hit, 200</span></div>
+<figcaption><b>Same flaky encoder, two caches.</b> The top row is the demo above: the encoder recovered but was only tried once. The bottom row is what the test file checks: two encoder attempts, then a cache hit.</figcaption>
+</figure></div>
 <p><span class="ev code">Read in source</span> Real HTTP clients are built to retry. In <code>urllib3</code> 2.8.0, <code>Retry.is_retry()</code> retries a status code you list in <code>status_forcelist</code> (empty by default). With <code>respect_retry_after_header=True</code> (the default), it also retries 413, 429 and 503 when the server sends a <code>Retry-After</code> header. By default it retries only these methods: GET, HEAD, PUT, DELETE, OPTIONS, TRACE. A cached 503 would turn every one of those retries into a guaranteed failure.</p>
 </div></section>
 
@@ -191,14 +338,56 @@ cache_info: CacheInfo(hits=1, misses=1, maxsize=None, currsize=1)</code></pre>
 <div class="card"><h3>Assert behaviour, not internals</h3><p>The tests never look inside <code>self.cache</code>. They check what a caller can see: the response, the <code>cached</code> flag, and how many times the encoder ran. You could swap the dict for a database and the tests would still be valid.</p></div>
 <div class="card"><h3>One instance, one cache</h3><p>The last assertion builds a new <code>FeatureAPI</code> and expects <code>cached: False</code>. The cache is created in <code>__init__</code>, so instances never share one. A cache defined at class level <em>would</em> be shared by every instance.</p></div>
 </div>
+<div class="figs"><figure><svg class="ill" viewBox="0 0 320 262" role="img" aria-label="A test script calls FeatureAPI, which calls a fake encoder. The test checks four things: status, features, cached flag and number of encoder calls.">
+<rect x="10" y="8" width="130" height="38" rx="5" fill="#fff" stroke="#121212" stroke-width="1.5"/><text x="75" y="32" text-anchor="middle" font-size="13" font-weight="600">test script</text>
+<line x1="75" y1="46" x2="75" y2="76" stroke="#121212" stroke-width="1.5" marker-end="url(#ak)"/><text x="84" y="66" font-size="11" class="m g">get(...)</text>
+<rect x="10" y="80" width="130" height="80" rx="6" fill="#121212"/>
+<text x="75" y="106" text-anchor="middle" font-size="13.5" font-weight="600" class="w">FeatureAPI</text>
+<text x="75" y="128" text-anchor="middle" font-size="11" class="m lt">self.cache</text><text x="75" y="145" text-anchor="middle" font-size="11" class="lt">(never inspected)</text>
+<line x1="142" y1="120" x2="176" y2="120" stroke="#2e6f8e" stroke-width="2" marker-end="url(#as)"/>
+<rect x="180" y="80" width="130" height="80" rx="6" fill="#eef5f9" stroke="#2e6f8e" stroke-width="2"/>
+<text x="245" y="102" text-anchor="middle" font-size="12.5" font-weight="600" class="s">fake encode()</text>
+<text x="245" y="122" text-anchor="middle" font-size="11" class="g">records every call</text>
+<text x="245" y="144" text-anchor="middle" font-size="10.5" class="m">calls.append(...)</text>
+<path d="M75 160V180M40 180H200M40 180V198M120 180V198M200 180V198" fill="none" stroke="#121212" stroke-width="1.5"/>
+<path d="M277 160V198" fill="none" stroke="#2e6f8e" stroke-width="1.5"/>
+<rect x="6" y="200" width="68" height="30" rx="15" fill="#dff0e5"/><text x="40" y="220" text-anchor="middle" font-size="12" font-weight="600">status</text>
+<rect x="80" y="200" width="80" height="30" rx="15" fill="#dff0e5"/><text x="120" y="220" text-anchor="middle" font-size="12" font-weight="600">features</text>
+<rect x="166" y="200" width="68" height="30" rx="15" fill="#dff0e5"/><text x="200" y="220" text-anchor="middle" font-size="12" font-weight="600">cached</text>
+<rect x="240" y="200" width="74" height="30" rx="15" fill="#dff0e5"/><text x="277" y="220" text-anchor="middle" font-size="12" font-weight="600">len(calls)</text>
+<text x="160" y="252" text-anchor="middle" font-size="11.5" class="g">what the asserts compare</text>
+</svg><figcaption><b>Black-box testing.</b> The test only looks at what any caller could see, the four green tags. Counting calls on the fake encoder is how it proves the cache actually saved work.</figcaption></figure></div>
 </div></section>
 
 <section class="band" id="blip"><div class="wrap">
 <h2>BLIP-2: where a feature cache would sit</h2>
 <p>BLIP-2 connects a <b>frozen</b> image model to a <b>frozen</b> language model through a small trainable bridge called the <b>Q-Former</b>. “Frozen” means the weights don't change during training. It does <em>not</em> mean the model is skipped when the system runs.</p>
-<div class="flow" aria-label="BLIP-2 data flow">
-<span>Image → preprocessor</span><i>→</i><span class="fz">Vision encoder (frozen)<br><small>257 × 1408 numbers</small></span><i>→</i><span>Q-Former + 32 queries<br><small>32 × 768</small></span><i>→</i><span>Linear projection</span><i>→</i><span class="fz">Language model (frozen)</span>
+<div class="pipe2" aria-label="BLIP-2 data flow with two possible cache points">
+<div class="st2">Image file</div><i class="to">→</i>
+<div class="st2">Preprocessor<small>resize · normalize</small></div><i class="to">→</i>
+<div class="fz">Vision encoder<small>frozen · runs every request</small></div><i class="to">→</i>
+<div class="pin">Cache point A<small>key: image + preprocessing + vision weights</small></div><i class="to">→</i>
+<div class="tr">Q-Former + 32 queries<small>trained</small></div><i class="to">→</i>
+<div class="pin">Cache point B<small>key: all of A + Q-Former weights</small></div><i class="to">→</i>
+<div class="st2">Linear projection<small>768 → LLM input size</small></div><i class="to">→</i>
+<div class="fz">Language model<small>frozen · writes the answer</small></div>
 </div>
+<div class="key"><span><span class="sw" style="background:#dbeaf5;border:1.5px dashed #6b8796"></span>frozen: weights fixed during training</span><span><span class="sw" style="background:#2e6f8e"></span>trained</span><span><span class="sw" style="background:#fff5f4;border:1.5px solid #e3120b"></span>where a feature cache could sit</span></div>
+<div class="figs"><figure><svg class="ill" viewBox="0 0 320 160" role="img" aria-label="Two rectangles drawn to scale: the vision output, 257 by 1408, and the much thinner Q-Former output, 32 by 768.">
+<text x="20" y="22" font-size="12" font-weight="600">Vision encoder output</text>
+<text x="300" y="22" text-anchor="end" font-size="11.5" class="m g">257 × 1408</text>
+<rect x="20" y="30" width="280" height="51.1" fill="#dbeaf5" stroke="#6b8796" stroke-dasharray="4 3"/>
+<text x="160" y="60" text-anchor="middle" font-size="12" class="g">361,856 numbers</text>
+<text x="20" y="112" font-size="12" font-weight="600">Q-Former output</text>
+<text x="300" y="112" text-anchor="end" font-size="11.5" class="m g">32 × 768</text>
+<rect x="20" y="120" width="152.7" height="6.4" fill="#2e6f8e"/>
+<text x="20" y="148" font-size="12" class="g">24,576 numbers, about 14.7× fewer</text>
+</svg><figcaption><b>Drawn to scale.</b> Width is the length of each vector and height is how many vectors there are, so area shows the total numbers. Sizes come from the <code>transformers</code> config defaults.</figcaption></figure>
+<figure><table><thead><tr><th>Part</th><th>Weights change in training?</th><th>Runs on every request?</th></tr></thead><tbody>
+<tr><td>Vision encoder</td><td>No (frozen)</td><td><span class="dot x"></span> Yes</td></tr>
+<tr><td>Q-Former</td><td>Yes</td><td><span class="dot x"></span> Yes</td></tr>
+<tr><td>Language model</td><td>No (frozen)</td><td><span class="dot x"></span> Yes</td></tr>
+</tbody></table><figcaption><b>Frozen ≠ skipped.</b> The middle column follows your challenge brief. The right-hand column is from the model code for the vision encoder and Q-Former; the language model has to run on every request because it's what writes the answer. Every red mark is time spent per request, whatever the trainable-parameter count says.</figcaption></figure></div>
 <p><span class="ev code">Read in source</span> All figures come from Hugging Face <code>transformers</code> 5.26.0, <code>models/blip_2/</code>, whose example checkpoint is <code>Salesforce/blip2-opt-2.7b</code>. They are the library's config defaults:</p>
 <table class="stack"><thead><tr><th>Part</th><th>Setting in code</th><th>What it means</th></tr></thead><tbody>
 <tr><td>Vision encoder</td><td>hidden 1408, 39 layers, image 224, patch 14</td><td>(224÷14)² = 256 patches + 1 class token = 257 vectors (embedding code, lines 191–200)</td></tr>
@@ -223,6 +412,16 @@ cache_info: CacheInfo(hits=1, misses=1, maxsize=None, currsize=1)</code></pre>
 <tr><td>In-memory only</td><td>A restart wipes the cache, so the first requests after it are all slow</td><td>A shared or on-disk cache, still keyed the same way</td></tr>
 <tr><td>Encoder is deterministic</td><td>The same input must always produce the same output. If it doesn't, “cached” and “fresh” answers can differ.</td><td>Run the model in evaluation mode with fixed settings, and test it</td></tr>
 </tbody></table>
+<div class="figs"><figure><svg class="ill" viewBox="0 0 320 132" role="img" aria-label="Timeline: two requests both check the cache, both miss, and both run the encoder at overlapping times.">
+<text x="10" y="40" font-size="12" font-weight="600">Request 1</text>
+<text x="10" y="84" font-size="12" font-weight="600">Request 2</text>
+<rect x="80" y="24" width="44" height="24" rx="4" fill="#e3ecf0"/><text x="102" y="40" text-anchor="middle" font-size="11">miss</text>
+<rect x="128" y="24" width="150" height="24" rx="4" fill="#fde4e2" stroke="#e3120b"/><text x="203" y="40" text-anchor="middle" font-size="11.5" class="r">encode</text>
+<rect x="92" y="68" width="44" height="24" rx="4" fill="#e3ecf0"/><text x="114" y="84" text-anchor="middle" font-size="11">miss</text>
+<rect x="140" y="68" width="150" height="24" rx="4" fill="#fde4e2" stroke="#e3120b"/><text x="215" y="84" text-anchor="middle" font-size="11.5" class="r">encode</text>
+<line x1="80" y1="112" x2="306" y2="112" stroke="#4a4f55" stroke-width="1.2" marker-end="url(#ak)"/>
+<text x="80" y="128" font-size="11" class="g">time</text>
+</svg><figcaption><b>The single-threaded assumption, broken.</b> Both requests check the cache before either one has saved a result, so the encoder runs twice for the same key. A lock per key makes the second request wait and then reuse the first result.</figcaption></figure></div>
 </div></section>
 
 <section class="band" id="code"><div class="wrap">
@@ -302,6 +501,20 @@ $("rst").addEventListener("click",()=>{st.cache.clear();st.calls=0;st.hits=0;st.
 $("bug").addEventListener("change",()=>{st.log.push($("bug").checked?"bug ON: key ignores version":"bug OFF")});
 $("cp").addEventListener("click",async()=>{try{await navigator.clipboard.writeText($("src").textContent);$("cp").textContent="Copied"}catch(e){$("cp").textContent="Select & copy"}});
 render(null,[]);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
+const fmt=x=>x===null?"None":JSON.stringify(x);
+function check(i,v){
+  if([i,v].some(x=>typeof x!=="string"||!x.trim()))return [0,"400 invalid_request"];
+  if(!VERS.includes(v))return [1,"422 unknown_version"];
+  if(!IMGS.includes(i))return [2,"404 unknown_image"];
+  return [3,"200 (cache or encoder)"];
+}
+const rows=[[null,"v1"],["cup"," "],["missing","v9"],["cup","V1"],[" cup","v1"],["missing","v1"],["cup","v1"]];
+$("mx").tBodies[0].innerHTML=rows.map(([i,v])=>{
+  const [k,res]=check(i,v);
+  const cells=[0,1,2,3].map(s=>s<k?'<span class="dot" title="passed"></span>':(s===k&&k<3)?'<span class="dot x" title="stopped here"></span>':(s===3&&k===3)?'<span class="dot" title="reached"></span>':'<span class="dot o" title="never reached"></span>');
+  return `<tr><td><code>${esc(fmt(i))}, ${esc(fmt(v))}</code></td>${cells.map(c=>`<td>${c}</td>`).join("")}<td>${esc(res)}</td></tr>`;
+}).join("");
 }</script>
 </body>
 </html>
