@@ -1,0 +1,13 @@
+$ python3 check_batch.py   # starter
+Traceback (most recent call last):
+  File "/home/user/Practice/check_batch.py", line 36, in <module>
+    check(apply_batch)
+    ~~~~~^^^^^^^^^^^^^
+  File "/home/user/Practice/check_batch.py", line 24, in check
+    assert (actual, store) == (status, expected), (actual, store)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: (400, {'a': 'accept', 'b': 'pending', 'untouched': 'decline'})
+exit=1
+
+$ status-only probe vs state probe (starter)
+status 400 | status-only test passes: True | store {'a': 'accept', 'b': 'pending'} | body unchanged: True
