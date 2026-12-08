@@ -12,7 +12,11 @@ def estimate(body):
         return bad
     if body["pue"] < 1:
         return bad
-    energy = body["power_w"] * body["duration_s"] * body["pue"] / 1000
+    energy = (
+        body["power_w"] / 1000
+        * (body["duration_s"] / 3600)
+        * body["pue"]
+    )
     carbon = energy * body["intensity_g_kwh"]
     if not math.isfinite(energy) or not math.isfinite(carbon):
         return bad
