@@ -55,7 +55,7 @@ energy = (
 ```
 
 After the fix, `check.py` passes, `test_carbon_api.py` passes
-(12 tests), and the earlier challenge's tests still pass.
+(13 tests after the traceability addition), and the earlier challenge's tests still pass.
 
 ## What the public checks can't see
 
@@ -102,7 +102,7 @@ formula.
   The seconds-to-hours step was missing.
 - **Evidence.** The prediction was written before the run and
   matched exactly (3600.0 kWh / 1 440 000 g for 1 kW × 1 h). After the
-  fix, `check.py` passes, and `test_carbon_api.py` passes 12 of 12.
+  fix, `check.py` passes, and `test_carbon_api.py` passes 13 of 13.
   The same tests fail against the starter (3 failures) and against a
   power-ignoring variant (5 failures).
 - **Implication.** Any number this handler produced before the fix is
@@ -127,3 +127,65 @@ formula.
 Record: #11 · Green Algorithms (2021) · energy-to-carbon · failure:
 seconds used as hours (×3600) · also found: public oracle blind to
 `power_w`; split-additivity test blind to scale errors.
+
+## Traceability (mutation-based)
+
+`python3 traceability.py` traces each acceptance criterion to the code
+that implements it. It breaks one piece of that code at a time (24
+mutants) and records which test suite notices. If no suite notices a
+break, that criterion has no working test behind it.
+
+| Criterion | Mutant | check.py | test_carbon_api.py |
+|---|---|---|---|
+| C1 units | U1 seconds not converted to hours (original bug) | caught | caught |
+| C1 | U2 watts not converted to kW | caught | caught |
+| C1 | U3 power_w ignored | **missed** | caught |
+| C1 | U4 PUE ignored | caught | caught |
+| C1 | U5 intensity ignored | caught | caught |
+| C1 | U6 carbon reported in kg | caught | caught |
+| C1 | U7 energy reported in Wh | caught | caught |
+| C1 | U8 response key renamed | caught | caught |
+| C2 validation | V1 non-dict body not rejected | caught | caught |
+| C2 | V2 field set not checked | caught | caught |
+| C2 | V3 extra fields allowed | caught | caught |
+| C2 | V4 bool accepted as a number | caught | caught |
+| C2 | V5 value type not checked | caught | caught |
+| C2 | V6 input finiteness not checked | **missed** | caught |
+| C2 | V7 negative values accepted | caught | caught |
+| C2 | V8 OverflowError (huge int) not caught | **missed** | caught |
+| C2 | V9 PUE below 1 accepted | caught | caught |
+| C3 zeros | Z1 zero inputs rejected | caught | caught |
+| C3 | Z2 PUE of exactly 1 rejected | caught | caught |
+| C3 | Z3 zero carbon rejected | caught | caught |
+| C4 request/result | R1 duration_s converted in place | caught | caught |
+| C4 | R2 power_w converted in place | caught | caught |
+| C4 | F1 no result finiteness check | **missed** | caught |
+| C4 | F2 only energy finiteness checked | **missed** | caught |
+
+- **`check.py` misses 5 of 24.** Of those, U3 (power ignored) is the
+  serious one. V6 and F1 are covered by each other there: a NaN or
+  infinite input always gives a non-finite result.
+- **The first traceability run found a gap in `test_carbon_api.py`.**
+  It missed V1, V3, V7 and V9; those were covered only by `check.py`.
+  `python3 -m unittest` never runs `check.py`, so a normal test run
+  would have missed four rejection rules. Adding
+  `test_shape_negatives_and_low_pue` closed it: 0 of 24 missed now.
+- **The deleted branch's suite (`-s1dl48`, checked from a local
+  copy) missed 8 of 24:** V1 V2 V3 V7 V9 Z1 Z3 F2. Every break it
+  caught is also caught by `test_carbon_api.py`, so dropping it loses
+  nothing.
+- **Limits.** Mutation tracing is only as strong as the mutant list,
+  and this one is hand-picked. Behaviour no mutant touches is still
+  untested. For example, `power_w=-0.0` passes the `v < 0` check and
+  returns `-0.0` kWh, which would show up in JSON as `-0.0`.
+
+### Handoff claims → evidence
+
+| Claim | Evidence | Reproduce |
+|---|---|---|
+| Starter gives 3600× too much | commit `dd0eb70`: 3600.0 kWh / 1,440,000 g | `git show dd0eb70:carbon_api.py`, then run check.py |
+| Prediction came before the run | `dd0eb70` adds the prediction and starter together, and the "First attempt" section is marked as written beforehand | `git show dd0eb70:challenge_11_notes.md` |
+| Fix passes all checks | `check.py` passes; unittest 13/13 | `python3 check.py && python3 -m unittest test_carbon_api` |
+| Starter: 3 test failures; power-ignored variant: 5 | rerun after adding the new test | `python3 traceability.py` (rows U1, U3) |
+| Doubling and split-sum tests can't see scale errors | blind-spot table above | "What the public checks can't see" |
+| Every criterion is guarded by a test | 0/24 mutants missed by `test_carbon_api.py` | `python3 traceability.py` |

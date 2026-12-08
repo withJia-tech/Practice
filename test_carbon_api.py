@@ -84,6 +84,14 @@ class Rejections(unittest.TestCase):
         self.assertEqual(estimate(BASE | {"power_w": 1e306,
                                           "intensity_g_kwh": 1e10}), BAD)
 
+    def test_shape_negatives_and_low_pue(self):
+        # Repeats check.py's coverage so `python3 -m unittest` alone holds it.
+        cases = [None, list(BASE), BASE | {"extra": 1}, BASE | {"pue": 0.9}]
+        cases += [BASE | {key: -1} for key in BASE]
+        for body in cases:
+            with self.subTest(body=body):
+                self.assertEqual(estimate(body), BAD)
+
     def test_missing_field(self):
         body = dict(BASE)
         del body["pue"]
