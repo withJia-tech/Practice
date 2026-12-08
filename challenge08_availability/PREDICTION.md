@@ -62,3 +62,31 @@ real adapter converting second-precision timestamps with `/ 60` would produce ex
 
 `AssertionError: ('one minute missing', 'feasible', 'unknown')`. The brief gives
 this result, and my trace above agrees. Case 1 passes first.
+
+---
+
+# Part 2: paged-provider prediction (written before the adapter test existed)
+
+**Synthetic truth:** busy events `[(30,40), (60,70), (100,110), (130,140)]` in the
+window `[0, 200)`. The provider returns them sorted by start, 2 per page. **Page 1
+succeeds and page 2 raises.**
+
+There are two adapters, and both feed the *shipped* API:
+
+- **Naive adapter:** reads clear as the complement of whatever busy events it
+  managed to read, and treats the failed page as "no more results".
+- **Careful adapter:** confirms clear only up to the start of the last event it read
+  (later pages hold events that start at or after it). It passes along the busy
+  events it did read.
+
+| Proposal | Truth | Naive (predicted) | Careful (predicted) |
+|---|---|---|---|
+| `[100, 110)`, busy on the failed page | conflict | **`feasible`**, a false positive the user sees as a green light | `unknown` |
+| `[115, 125)`, free, beyond the horizon | feasible | `feasible` (right by luck) | `unknown` |
+| `[45, 55)`, free, before the horizon | feasible | `feasible` | `feasible` |
+| `[65, 75)`, busy on page 1 | conflict | `conflict` | `conflict` |
+
+**Predicted lesson:** the `[100, 110)` false positive is H2. The starter,
+reference and shipped APIs will **all** return `"feasible"` for it, because the
+API's input is well-formed and internally consistent. No change to `covers` can
+catch it.
