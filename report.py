@@ -10,5 +10,4 @@ def worst(batches):
         totals[path][1] += attempts
     if any(n == 0 for _, n in totals.values()):
         return None
-    return Fraction(sum(ok for ok, _ in totals.values()),
-                    sum(n for _, n in totals.values()))
+    return min(Fraction(ok, n) for ok, n in totals.values())
