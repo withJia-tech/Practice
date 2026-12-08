@@ -9,7 +9,7 @@ def submit(text, limit, send):
         payload = wire.encode("utf-8")
     except UnicodeEncodeError:
         return 400
-    if len(wire) > limit:
+    if len(payload) > limit:
         return 413
     send(payload)
     return 200
