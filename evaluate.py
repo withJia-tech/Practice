@@ -10,7 +10,7 @@ def score(claims):
         type(c) is not str or not c or c != c.strip() for c in claims
     ):
         raise ValueError("expected a list of nonblank, trimmed claim IDs")
-    units = [ALIASES.get(c, c) for c in claims]
+    units = {ALIASES.get(c, c) for c in claims}
     n = sum(c in SUPPORTED for c in units)
     d = len(units)
     return n, d, n / d if d else None
