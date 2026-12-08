@@ -1,0 +1,13 @@
+## STARTER RUN (python Python 3.13.18)
+7/16
+3/4
+175/256
+Traceback (most recent call last):
+  File "/home/user/Practice/challenge19/check_metric.py", line 29, in <module>
+    check(pass_at_k)
+    ~~~~~^^^^^^^^^^^
+  File "/home/user/Practice/challenge19/check_metric.py", line 5, in check
+    assert fn(4, 1, 2) == Fraction(1, 2)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError
+exit=1
