@@ -49,7 +49,8 @@ out because the run with no timeouts was already correct.
 every attempt is charged before its outcome is known.
 
 ## Stretch: independently authored counterexamples
-These were written before I looked at the reference solution's reasoning.
+I designed these cases myself, but the reference solution was visible in the
+prompt, so they do not meet "without consulting the solution" strictly.
 They are in `check_cascade_extra.py`:
 1. A timeout, then a blank answer, uses up the budget exactly. A cheaper third
    provider that would succeed must not be called. The starter called it and
