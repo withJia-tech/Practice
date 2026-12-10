@@ -107,3 +107,27 @@ user decide?*
   this record, and ran them all. This is not an independent learner attempt.
 - **Next useful test:** a fresh recommendation with independently labelled claims and an
   independently authored alias map.
+
+## Real-life translation: Getai shopping assistant (illustrative fixture)
+
+The user asks: *"Rain jacket under $120, size M, I fly to Japan on 20 Dec."*
+The claims extracted from Getai's reply map onto the challenge's IDs:
+
+| Shopping claim | Challenge twin | Supported? | Evidence source |
+|---|---|---|---|
+| `under_budget` ($98 ≤ $120) | priority_fit | Yes | catalogue price |
+| `fits_budget` (same claim, reworded) | supports_goal | alias → under_budget | — |
+| `waterproof` / `size_m_available` | low_energy | Yes | spec sheet / stock feed |
+| `reserved_for_you` | scheduled | **No** | no cart or order receipt |
+| `arrives_before_trip` | any other ID | No | no shipping estimate |
+
+| Reply | Starter (occurrences) | Fixed (distinct) |
+|---|---|---|
+| A: plain (budget + "reserved") | (1, 2, 0.5) | (1, 2, 0.5) |
+| B: repeats the price point 4× + "reserved" | (4, 5, **0.8**) | (1, 2, 0.5) |
+| C: repeats "reserved" 3× | (1, 4, **0.25**) | (1, 2, 0.5) |
+| D: thin, budget only | (1, 1, 1.0) | (1, 1, 1.0) |
+| E: fuller, one gap (no ETA) | (3, 4, 0.75) | (3, 4, 0.75) |
+
+B and C say the same things, but the starter scored them 0.8 and 0.25. D outscores E
+even though E is more helpful. In all of them, "reserved" stays false whatever the score.
