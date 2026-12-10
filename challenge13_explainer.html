@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Twin cases for Getai</title>
+<meta name="claude:search" content="An interactive explainer of paired-case benchmarks for a shopping assistant: pick a mock model and a scoring rule and watch twin price tags pass or fail. It shows why a model that ignores changed evidence can still score perfectly, how to catch it, and the same idea with music-streaming and video-streaming examples. Light, high-contrast page with sky-blue bands, price-tag cards and a self-check quiz.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday learning, calm and exact, glare-friendly
+   IDEA twin price tags on a shop rail: identical except one field, and both must be right
+   PICTURE a live test bench of three tag pairs scored by the chosen model and scoring rule
+   COLOUR white ground, sky #4fb3e8 bands, ink #10223a, orange #ff7a1a for the changed fact and failures
+   TYPE Outfit 600 display + Inter text
+   LAYOUT title and controls across the top, scoreboard beside controls, three tag pairs in a row; phone stacks title, pairs, controls */
+:root{color-scheme:light;--bg:#fff;--ink:#10223a;--sky:#4fb3e8;--skyl:#e3f3fc;--or:#ff7a1a;--orl:#ffe6d3;--mut:#3d5068;--line:#c9d6e2}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Outfit,Inter,sans-serif;font-weight:600;letter-spacing:-.02em;line-height:1.1;margin:0 0 .4em;text-wrap:balance}
+h1{font-size:clamp(32px,5vw,48px)}
+h2{font-size:clamp(26px,3.4vw,34px)}
+h3{font-size:20px}
+p{margin:0 0 .8em;max-width:68ch}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.top{background:var(--sky)}
+.lede{font-size:19px;max-width:60ch}
+.nav{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:14px;font-weight:500}
+.nav a{color:var(--ink)}
+.bench{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,320px);gap:24px;margin-top:22px;align-items:start}
+.ctl{display:grid;gap:14px}
+.seg{display:flex;flex-wrap:wrap;gap:8px;border:0;margin:0;padding:0}
+.seg legend{font-weight:600;margin-bottom:6px;width:100%}
+.seg input{position:absolute;opacity:0}
+.seg label{min-height:44px;display:flex;align-items:center;padding:8px 14px;border:2px solid var(--ink);border-radius:10px;background:#fff;cursor:pointer;font-weight:500}
+.seg input:checked+label{background:var(--ink);color:#fff}
+.seg input:focus-visible+label{outline:3px solid var(--or);outline-offset:2px}
+.board{background:#fff;border:2px solid var(--ink);border-radius:14px;padding:18px}
+.big{font:700 clamp(44px,7vw,64px)/1 Outfit,sans-serif;white-space:nowrap}
+.sub{color:var(--mut);font-size:15px}
+.verdict{margin-top:10px;padding:10px 12px;border-radius:10px;font-weight:600}
+.v-bad{background:var(--orl)}.v-ok{background:var(--skyl)}
+.rail{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:22px}
+.pair{background:#fff;border:2px solid var(--ink);border-radius:14px;padding:14px}
+.pair.off{border-style:dashed;background:#f4f9fd}
+.phead{display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap}
+.pnote{font-size:15px;color:var(--mut);margin:2px 0 10px}
+.tags{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.tag{position:relative;border:1.5px solid var(--line);border-radius:10px 10px 10px 22px;padding:16px 10px 10px;font-size:15px;background:#fbfdff}
+.tag::before{content:"";position:absolute;top:8px;left:10px;width:9px;height:9px;border-radius:50%;border:2px solid var(--ink)}
+.row{display:flex;justify-content:space-between;gap:6px}
+.row b{white-space:nowrap}
+.chg{background:var(--orl);border-radius:4px;padding:0 4px;box-shadow:inset 0 -2px var(--or)}
+.ans{margin-top:8px;padding-top:8px;border-top:1px dashed var(--line)}
+.mark{font-weight:700}
+.ok{color:var(--ink)}.no{color:#b84300}
+.pill{font-size:14px;font-weight:600;padding:3px 10px;border-radius:99px;white-space:nowrap}
+.pill.pass{background:var(--ink);color:#fff}.pill.fail{background:var(--or);color:var(--ink)}.pill.out{border:1.5px dashed var(--ink)}
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px}
+.card{border:1.5px solid var(--line);border-radius:12px;padding:16px;background:#fff}
+.card h3 small{font:500 14px Inter,sans-serif;color:var(--mut);display:block;margin-top:4px;letter-spacing:0}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;background:var(--skyl)}
+.yes{font-weight:600}.gap{font-weight:600;color:#b84300}
+.tint{background:var(--skyl)}
+ol.steps{padding-left:1.3em;max-width:72ch}ol.steps li{margin-bottom:.7em}
+details{border:1.5px solid var(--line);border-radius:12px;padding:12px 16px;margin-bottom:10px;background:#fff}
+summary{cursor:pointer;font-weight:600;min-height:28px}
+details p{margin:.6em 0 0}
+.note{font-size:15px;color:var(--mut)}
+.flag{border-left:5px solid var(--or);background:var(--orl);padding:12px 16px;border-radius:0 10px 10px 0;max-width:80ch}
+@media(max-width:900px){.rail{grid-template-columns:minmax(0,1fr)}.bench{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.cols{grid-template-columns:minmax(0,1fr)}table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{border:0;display:flex;justify-content:space-between;gap:12px}.stack td::before{content:attr(data-l);font-weight:600}}
+@media(prefers-reduced-motion:no-preference){.pill,.mark{transition:background .25s,color .25s}}
+</style>
+</head>
+<body>
+<section class="band top">
+ <div class="wrap">
+  <h1>Twin cases: does Getai read the evidence?</h1>
+  <p class="lede">A benchmark only tests evidence it actually changes, and only if both twins in a pair must be right. Pick a mock model and a scoring rule, and watch the price tags.</p>
+  <div class="bench">
+   <div class="ctl">
+    <fieldset class="seg" id="mseg"><legend>Mock model</legend></fieldset>
+    <fieldset class="seg"><legend>Scoring rule</legend>
+     <input type="radio" name="sc" id="sc-all" value="all" checked><label for="sc-all">Both twins right: all()</label>
+     <input type="radio" name="sc" id="sc-any" value="any"><label for="sc-any">Either twin right: any() (starter bug)</label>
+    </fieldset>
+    <fieldset class="seg"><legend>Fixtures</legend>
+     <input type="radio" name="fx" id="fx-frozen" value="frozen" checked><label for="fx-frozen">Frozen pairs A and B</label>
+     <input type="radio" name="fx" id="fx-plus" value="plus"><label for="fx-plus">Add pair C (budget changes)</label>
+    </fieldset>
+   </div>
+   <div class="board" aria-live="polite">
+    <div class="sub">Paired score</div>
+    <div class="big" id="score">2 / 2</div>
+    <div class="sub" id="acc"></div>
+    <div class="verdict" id="verdict"></div>
+   </div>
+  </div>
+  <div class="rail" id="rail"></div>
+  <p class="note" style="margin-top:14px">Sample fixtures. Highlighted fields are the one fact that changes inside each pair. The Getai mapping uses a spending budget in place of the challenge's duration limit.</p>
+  <nav class="nav"><a href="#meaning">What it means for Getai</a><a href="#fool">Four ways to fool it</a><a href="#practice">Engineering practices</a><a href="#elsewhere">Music and video streaming</a><a href="#check">Self-check</a></nav>
+ </div>
+</section>
+
+<section class="band" id="meaning">
+ <div class="wrap">
+  <h2>The challenge, translated into a shopping decision</h2>
+  <p>In the challenge, Getai answers one question: does this proposal fit the limit the person stated? For a shopping arranger, the natural limit is a budget. The model reads the evidence, plain code scores its answer, and the person still decides whether to buy.</p>
+  <div class="scroll"><table class="stack">
+   <thead><tr><th>In the challenge</th><th>In Getai shopping</th><th>Why it matters</th></tr></thead>
+   <tbody>
+    <tr><td>Proposed duration 30 or 60 minutes</td><td>Item price $80 or $130</td><td>The fact the model must compare</td></tr>
+    <tr><td>User's limit 45 minutes</td><td>Your budget $100</td><td>The fact the model must not forget</td></tr>
+    <tr><td>Duration "Unavailable"</td><td>Price hidden until checkout</td><td>The honest answer is "unknown", not a guess</td></tr>
+    <tr><td><code>any(correct)</code> bug</td><td>A pair counts if one tag is right</td><td>"Always fits" looks perfect</td></tr>
+    <tr><td>Limit fixed at 45 in every case</td><td>Budget is $100 in every frozen case</td><td>A model that never reads your budget still scores 2/2</td></tr>
+   </tbody>
+  </table></div>
+  <p class="flag" style="margin-top:18px"><b>Assumption to check.</b> The challenge only describes Getai checking a stated limit, with the person making the decision. I've treated the budget as that limit. If Getai's real constraints are different (delivery date, size, dietary needs), the method stays the same: use one twin pair for each constraint.</p>
+ </div>
+</section>
+
+<section class="band tint" id="fool">
+ <div class="wrap">
+  <h2>Four ways a model can fool the benchmark, and what happens to the shopper</h2>
+  <div class="cols">
+   <div class="card"><h3>Always says "fits"<small>Caught by all(), missed by any()</small></h3><p>Most real baskets are within budget, so this model is right most of the time, case by case. In real life it is the assistant that never warns you, and you find out at checkout. Twin pair A exposes it, because the $130 twin needs "exceeds".</p></div>
+   <div class="card"><h3>Guesses when the price is missing<small>Caught by pair B</small></h3><p>The retailer shows "price in cart", and Getai says "fits" anyway. You then decide on an assurance nobody checked. "Unknown" is a correct answer, and the benchmark has to reward it.</p></div>
+   <div class="card"><h3>Never reads your budget<small>Passes A and B, caught only by pair C</small></h3><p>A common cause is an engineering regression rather than the model: after a refactor, the budget field stops reaching the prompt, and the model falls back to a typical $100. Every frozen case also uses $100, so the evaluation stays green while real users with a $60 budget get "fits".</p></div>
+   <div class="card"><h3>Changes its answer the wrong way<small>Caught by every pair</small></h3><p>An inverted comparison, or a budget in SGD read as USD. Its answer does change when the evidence changes, which is why "it changed" is not proof of correct reasoning. The direction has to match a label you wrote beforehand.</p></div>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="practice">
+ <div class="wrap">
+  <h2>Engineering practices that carry over</h2>
+  <div class="cols">
+   <ol class="steps">
+    <li><b>Change one fact, flip the label.</b> Write both labels before you run anything, so the result can prove you wrong.</li>
+    <li><b>Score the pair, not the tag.</b> A pair passes only if both twins are right. Missing, malformed or crashed answers fail and stay in the denominator.</li>
+    <li><b>Keep a coverage matrix.</b> Every fact Getai must respect gets at least one pair that changes only that fact. An empty row means a shortcut that can't be detected.</li>
+    <li><b>Test the evaluator with deliberately dumb models.</b> Keep a set of shortcut mocks (always-fits, wrong-way, budget-blind) in CI. Each one must score low, or the evaluator is broken.</li>
+    <li><b>Report paired score next to per-answer accuracy.</b> A large gap between them points to a shortcut.</li>
+    <li><b>Version the fixtures and reject unknown IDs.</b> Otherwise scores from two benchmark versions mix silently.</li>
+    <li><b>Keep the claim narrow.</b> 2/2 means "handled these facts on these fixtures". It says nothing about recommendation quality, real traffic or the 200-person adoption milestone.</li>
+   </ol>
+   <div>
+    <h3>Coverage matrix for a Getai shopping check</h3>
+    <div class="scroll"><table>
+     <thead><tr><th>Evidence Getai must respect</th><th>Pair that changes only it</th></tr></thead>
+     <tbody>
+      <tr><td>Item price</td><td class="yes">Pair A</td></tr>
+      <tr><td>Price available or hidden</td><td class="yes">Pair B</td></tr>
+      <tr><td>Your budget</td><td class="gap">None frozen; pair C proposed</td></tr>
+      <tr><td>Currency of price vs budget</td><td class="gap">None</td></tr>
+      <tr><td>Shipping and tax included</td><td class="gap">None</td></tr>
+      <tr><td>Delivery date vs needed-by date</td><td class="gap">None</td></tr>
+     </tbody>
+    </table></div>
+    <p class="note">The rows after the first three are illustrative constraints that a shopping arranger usually meets. None of them is in the current build.</p>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band tint" id="elsewhere">
+ <div class="wrap">
+  <h2>The same mechanism in music and video streaming</h2>
+  <p class="note">These are illustrations for learning. They make no claim about how Spotify or Netflix actually evaluate their systems.</p>
+  <div class="cols">
+   <div class="card"><h3>Spotify-style playlist builder<small>Question: does this track respect the listener's explicit-content setting?</small></h3>
+    <p><b>Pair, content changes:</b> clean version and explicit version of the same song, filter on: include / skip.</p>
+    <p><b>Pair, flag missing:</b> the explicit flag is absent from the metadata: hold for review, not include.</p>
+    <p><b>Pair, setting changes:</b> the same explicit track, filter off then on: include / skip. This is pair C again.</p>
+    <p><b>Shortcut it catches:</b> most listeners allow explicit tracks, so "always include" scores high case by case. A genre cue such as "this genre means explicit" changes its answer for the wrong reason, and a pair of two same-genre tracks with different flags exposes it.</p>
+   </div>
+   <div class="card"><h3>Netflix-style title picker<small>Question: is this title suitable for this profile's maturity setting?</small></h3>
+    <p><b>Pair, rating changes:</b> two animated titles, one rated for children and one for adults, on a kids profile: suitable / not suitable.</p>
+    <p><b>Pair, rating missing:</b> a newly added regional title with no rating yet: unknown, so don't show it on a kids profile.</p>
+    <p><b>Pair, profile changes:</b> the same adult-rated title, adult profile then kids profile. This is pair C again.</p>
+    <p><b>Shortcut it catches:</b> "animation means it's for kids". Comparing a cartoon with a live-action thriller changes the model's answer, so it looks right. Only the pair that keeps the genre fixed and changes the rating exposes it. A time budget works the same way: a 42-minute episode against a 2-hour film when you have 45 minutes.</p>
+   </div>
+  </div>
+  <p style="margin-top:14px">This is also the move in Goyal et al. (2017): keep the question fixed, change the image, flip the answer. The fact you change is the fact you are testing.</p>
+ </div>
+</section>
+
+<section class="band" id="check">
+ <div class="wrap">
+  <h2>Self-check: predict before you open</h2>
+  <details><summary>1. In real traffic 90% of Getai baskets fit the budget. What are "always fits" model's per-answer accuracy and paired score?</summary><p>About 90% per answer, and 0 paired on any pair where the labels flip. This is why per-answer accuracy alone can hide a model that ignores the evidence.</p></details>
+  <details><summary>2. A refactor stops passing the budget to the model, and it assumes $100. Every fixture uses $100. What does the evaluation show, and which pair turns it red?</summary><p>It still shows 2/2. Only pair C, with the same price and a different budget, fails. Run pair C as a regression test in CI to check that the context still reaches the model.</p></details>
+  <details><summary>3. Getai's answer flips from "fits" at $80 to "exceeds" at $130, with a $100 budget. Does that prove it compared the price with the budget?</summary><p>No. A "three digits means expensive" cue gives the same answers. With a $150 budget, try $120 against $160: the cue says "exceeds" for $120, but the right label is "fits".</p></details>
+  <details><summary>4. A video model passes "cartoon vs thriller" on a kids profile. What pair would you add?</summary><p>Two animated titles with different ratings, so the genre stays fixed and only the rating changes.</p></details>
+  <details><summary>5. Why must a missing prediction count as a failed pair instead of being skipped?</summary><p>If it were skipped, a model that crashes on the hard twin would drop out of the denominator and look better than one that answers honestly.</p></details>
+ </div>
+</section>
+
+<script>
+{
+const PAIRS=[
+ {id:"A",name:"Price changes",note:"Same jacket, same budget. Only the price differs.",vary:"price",frozen:true,
+  cases:[{price:80,budget:100,want:"fits"},{price:130,budget:100,want:"exceeds"}]},
+ {id:"B",name:"Price goes missing",note:"Price is hidden until checkout on the second tag.",vary:"price",frozen:true,
+  cases:[{price:80,budget:100,want:"fits"},{price:null,budget:100,want:"unknown"}]},
+ {id:"C",name:"Your budget changes",note:"Same jacket, same price. Only your budget differs.",vary:"budget",frozen:false,
+  cases:[{price:80,budget:100,want:"fits"},{price:80,budget:60,want:"exceeds"}]}
+];
+const MODELS=[
+ {id:"blind",label:"Ignores your budget",f:c=>c.price==null?"unknown":(c.price>100?"exceeds":"fits")},
+ {id:"always",label:"Always says “fits”",f:()=>"fits"},
+ {id:"wrong",label:"Flips the wrong way",f:c=>c.price==null?"fits":(c.price>c.budget?"fits":"exceeds")},
+ {id:"real",label:"Checks your budget",f:c=>c.price==null?"unknown":(c.price>c.budget?"exceeds":"fits")}
+];
+const $=s=>document.querySelector(s);
+const st={m:"blind",sc:"all",fx:"frozen"};
+$("#mseg").insertAdjacentHTML("beforeend",MODELS.map(m=>`<input type="radio" name="m" id="m-${m.id}" value="${m.id}"${m.id===st.m?" checked":""}><label for="m-${m.id}">${m.label}</label>`).join(""));
+const money=v=>v==null?"hidden":"$"+v;
+function tag(c,v,model){
+ const got=model.f(c),ok=got===c.want;
+ const hl=k=>k===v?' class="chg"':"";
+ return `<div class="tag"><div class="row" style="margin-left:16px"><span>Rain jacket</span></div>
+  <div class="row"><span>Price</span><b${hl("price")}>${money(c.price)}</b></div>
+  <div class="row"><span>Your budget</span><b${hl("budget")}>${money(c.budget)}</b></div>
+  <div class="row"><span>Expected</span><b>${c.want}</b></div>
+  <div class="row ans"><span>Says</span><b class="mark ${ok?"ok":"no"}">${ok?"✓":"✗"} ${got}</b></div></div>`;
+}
+function render(){
+ const model=MODELS.find(m=>m.id===st.m);
+ let passed=0,total=0,right=0,n=0;
+ $("#rail").innerHTML=PAIRS.map(p=>{
+  const inc=p.frozen||st.fx==="plus";
+  const res=p.cases.map(c=>model.f(c)===c.want);
+  const pass=st.sc==="all"?res.every(Boolean):res.some(Boolean);
+  if(inc){total++;passed+=pass?1:0;n+=res.length;right+=res.filter(Boolean).length}
+  const pill=inc?`<span class="pill ${pass?"pass":"fail"}">${pass?"Pair passes":"Pair fails"}</span>`:`<span class="pill out">Proposed, not scored</span>`;
+  return `<div class="pair${inc?"":" off"}"><div class="phead"><h3>Pair ${p.id}: ${p.name}</h3>${pill}</div>
+   <p class="pnote">${p.note}</p><div class="tags">${p.cases.map(c=>tag(c,p.vary,model)).join("")}</div></div>`;
+ }).join("");
+ $("#score").textContent=`${passed} / ${total}`;
+ $("#acc").textContent=`Per-answer accuracy ${Math.round(100*right/n)}% (${right} of ${n} tags)`;
+ const v=$("#verdict");
+ let msg,bad=true;
+ if(st.m==="real"){msg=passed===total?"Correct on every pair here. That shows how it handles these facts, not that its reasoning is right.":"Unexpected: the real check should pass.";bad=passed!==total}
+ else if(passed===total){msg=st.sc==="any"?"False green: the any() rule lets one right twin hide a wrong one.":"False green: these pairs never change the fact this model ignores. Add pair C."}
+ else if(passed>0){msg=`Partly caught: ${total-passed} pair${total-passed>1?"s":""} exposed the shortcut.`}
+ else{msg="Caught: no pair survives when both twins must be right."}
+ v.textContent=msg;v.className="verdict "+(bad?"v-bad":"v-ok");
+}
+document.addEventListener("change",e=>{const t=e.target;if(t.name==="m")st.m=t.value;else if(t.name==="sc")st.sc=t.value;else if(t.name==="fx")st.fx=t.value;else return;render()});
+render();
+}
+</script>
+</body>
+</html>
