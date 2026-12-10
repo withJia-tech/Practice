@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Getai Arranger Batch Weights</title>
+<meta name="claude:search" content="An explainer showing what a softmax batching bug means in a shopping assistant. Shopper cards show each request's candidate options and weights, and you can switch between the buggy and fixed function, batch other shoppers in, or change stock. Five concrete consequences, an engineering checklist and self-check questions follow, with Spotify and Netflix parallels for reinforcement. Black on white with mint panels, built for reading in glare.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday learning, read in bright light: black on white, no dark mode
+   IDEA a till: each shopper's request is its own receipt, and nothing on one receipt may come from another
+   PICTURE live shopper cards; switch buggy/fixed, batch Bob or Dan in, put Kettle C in stock, and watch Alice's receipt
+   COLOUR white ground, near-black ink, mint #b8f5d0 field, red #c8102e for leaks/unavailable, green #0b6b3a for fine
+   TYPE Space Grotesk 700 + Inter
+   LAYOUT finding across the top; controls + three receipts on mint; then five consequences, checklist, Spotify/Netflix reinforcement, self-check */
+:root{color-scheme:light;--bg:#fff;--ink:#111;--mute:#4a4a4a;--mint:#b8f5d0;--line:#d8d8d8;--red:#c8102e;--ok:#0b6b3a}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;letter-spacing:-.02em;line-height:1.08;text-wrap:balance;margin:0 0 .4em}
+h1{font-size:clamp(32px,5vw,50px)}
+h2{font-size:clamp(24px,3vw,32px)}
+h3{font-size:20px;margin-top:0}
+p{margin:0 0 1em;max-width:70ch}
+a{color:var(--ink);text-underline-offset:3px}
+code{font-size:.92em;overflow-wrap:anywhere}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.lede{font-size:19px;max-width:64ch}
+.note{font-size:14px;color:var(--mute)}
+.mint{background:var(--mint)}
+nav.scroll{display:flex;gap:18px;overflow-x:auto;padding:12px max(5vw,16px);border-block:1px solid var(--line);font-size:15px;white-space:nowrap;background:var(--bg)}
+nav.scroll a{flex:none}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;z-index:2}}
+.ctrls{display:flex;flex-wrap:wrap;gap:10px 18px;margin:0 0 18px}
+.grp{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.grp span{font-size:14px;font-weight:600;margin-right:2px}
+button{font:600 15px Inter,sans-serif;min-height:44px;padding:8px 14px;border:2px solid var(--ink);background:#fff;color:var(--ink);border-radius:8px;cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:#fff}
+button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.rc{background:#fff;border:2px solid var(--ink);border-radius:10px;padding:14px 16px}
+.rc.off{opacity:.45;border-style:dashed}
+.rc h3{font-size:19px;margin:0}
+.rc .ask{font-size:14px;color:var(--mute);margin:2px 0 10px}
+.opt{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;margin:0 0 8px;font-variant-numeric:tabular-nums}
+.opt .bar{grid-column:1/-1;height:8px;background:#eee;border-radius:4px;overflow:hidden}
+.opt .bar i{display:block;height:100%;background:var(--ink)}
+.st{font-weight:700;font-family:"Space Grotesk",sans-serif;font-size:18px;margin-top:10px;line-height:1.25}
+.bad{color:var(--red)}.good{color:var(--ok)}
+.why{font-size:15px;margin:4px 0 0}
+.cons{display:grid;gap:22px}
+.con{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(16px,3vw,40px);border-top:3px solid var(--ink);padding-top:14px}
+.con .num{font:700 clamp(22px,2.6vw,30px)/1.15 "Space Grotesk",sans-serif;margin:0 0 .3em}
+.prac{background:var(--mint);border-radius:8px;padding:12px 14px;font-size:16px}
+.prac ul{margin:.3em 0 0;padding-left:1.2em}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:10px 12px;border-bottom:1px solid var(--line)}
+th{border-bottom:2px solid var(--ink);font-family:"Space Grotesk",sans-serif}
+pre{background:#fff;border:1.5px solid var(--ink);border-radius:8px;padding:12px 14px;font-size:14px;overflow-x:auto;margin:0}
+.copyrow{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 0 8px}
+details{border-top:1px solid var(--line);padding:12px 0}
+summary{cursor:pointer;font-weight:600;min-height:28px}
+details p{margin-top:.6em}
+@media(max-width:860px){.cards{grid-template-columns:minmax(0,1fr)}.con{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7.5em}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;font-weight:600}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:no-preference){.opt .bar i{transition:width .35s ease}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="band"><div class="wrap">
+<h1>Your kettle pick must not depend on my headphones</h1>
+<p class="lede">In Getai Arranger, each shopper's request is one row and its candidate options are the columns. Challenge&nbsp;24's contract means one thing at the till: <strong>what the assistant suggests to Alice can be worked out from Alice's request alone.</strong> Not from whoever the server happened to batch her with, not from peak-hour load, and not from another shopper's odd request.</p>
+<p class="note">Assumption: I don't know Getai Arranger's real design. These scenarios are synthetic and use Challenge&nbsp;4's shopping intents (<code>compare_price</code>, <code>size_advice</code>). Challenge&nbsp;24's brief framed Getai as commitment coaching with calendar status. The same contract carries over: coaching perspectives become product options, and calendar status becomes stock, price and delivery status. Every number here comes from <code>shopping_scenarios.py</code>, run against your real <code>weights.py</code> and the starter.</p>
+</div></header>
+
+<nav class="scroll" aria-label="Sections"><a href="#till">The till</a><a href="#five">Five consequences</a><a href="#check">Build checklist</a><a href="#reinforce">Spotify &amp; Netflix</a><a href="#quiz">Self-check</a><a href="#limits">Limits</a></nav>
+
+<section id="till" class="band mint"><div class="wrap">
+<h2>The till: three shoppers, one server</h2>
+<div class="ctrls">
+<div class="grp" role="group" aria-label="Function"><span>Function</span><button id="mFix">Fixed (row)</button><button id="mBug">Starter (column)</button></div>
+<div class="grp" role="group" aria-label="Calls"><span>Calls</span><button id="cBatch">Batched</button><button id="cOne">One per call</button></div>
+<div class="grp" role="group" aria-label="Batch and stock"><span>Change</span><button id="tBob">Bob in batch</button><button id="tDan">Dan in batch</button><button id="tC">Kettle C in stock</button></div>
+</div>
+<div class="cards" id="cards" aria-live="polite"></div>
+<p class="note" style="margin-top:14px">Mock-scorer numbers: Alice [ln 3, 0] (+0 for Kettle C), Bob [3, 0], Dan [0.5, 1.2, 0.1]. Try this: Starter → Bob in batch (Alice's pick flips to Kettle B), then Fixed → Dan in batch (everyone goes "unavailable"), then One per call.</p>
+</div></section>
+
+<section id="five" class="band"><div class="wrap">
+<h2>Five things it means in the shop, and what to build</h2>
+<div class="cons">
+
+<div class="con"><div>
+<h3>1. A stranger's request flips your pick, and leaks their taste</h3>
+<p class="num">Alice: Kettle A [0.75, 0.25] → <span class="bad">Kettle B [0.13, 0.5]</span></p>
+<p>With the starter's column softmax, Bob's headphone request shares Alice's batch and her top pick flips. Column 0 isn't a product. It's just "first slot", so Alice's kettle is being compared with Bob's headphones. Three harms follow: support can't explain why the same question gave a different answer yesterday; anyone who can see Alice's result learns something about Bob's request; and a bot that floods requests can steer other people's recommendations.</p>
+</div><div class="prac"><strong>Practice</strong><ul><li>Write the property test: <code>weights([a])[0] == weights(batch)[i]</code>.</li><li>Candidate slot positions mean nothing outside their own request.</li><li>Log the request ID next to its weights so you can replay one shopper alone.</li></ul></div></div>
+
+<div class="con"><div>
+<h3>2. Peak hour knocks out the quiet shopper</h3>
+<p class="num">Quiet shopper + a shopper scored 1000: fixed [0.5, 0.5]; <span class="bad">global-max version: ZeroDivisionError</span></p>
+<p>On a sale day, batches get bigger and score ranges get wider. A version that shifts by the batch-wide max is correct on paper but underflows for a quiet shopper, who then sees "ranking unavailable" because of somebody else. The public checks never tried a loud neighbour.</p>
+</div><div class="prac"><strong>Practice</strong><ul><li>Shift by each row's own max (as <code>softmax()</code> does).</li><li>Add a loud-neighbour test and load tests at several batch sizes.</li><li>Alert when the same request gives different weights alone and batched.</li></ul></div></div>
+
+<div class="con"><div>
+<h3>3. One odd request blanks the whole batch</h3>
+<p class="num">Dan asks for size advice [S, M, L] → <span class="bad">"ragged matrix": Alice, Bob and Dan all unavailable</span></p>
+<p>Real requests have different numbers of options: three sizes, two kettles, one item in stock. v1 rejects a ragged matrix as a whole, so in a batch Dan's perfectly valid request costs Alice and Bob their rankings. A single bad score from a scorer glitch (NaN) does the same. Called one at a time, Alice gets [0.75, 0.25], Bob [0.953, 0.047] and Dan [0.271, 0.547, 0.182].</p>
+</div><div class="prac"><strong>Practice</strong><ul><li>v1: one request per call. Cheap, and failures stay isolated.</li><li>v2: validate per row and return a result or an error for each request.</li><li>If you batch for speed later, mask missing slots. Don't pad them with fake low scores.</li></ul></div></div>
+
+<div class="con"><div>
+<h3>4. Stock changes move the numbers but not the meaning</h3>
+<p class="num">2 kettles [0.75, 0.25] → 3 kettles [0.6, 0.2, 0.2] → 1 kettle [1.0]; A to B stays 3 : 1</p>
+<p>When Kettle C comes into stock, every share shrinks. That's legitimate, because Alice's own candidate set changed. When everything else sells out, Kettle A shows 1.0. That means "only option", not "certain". A weight is never stock, price or delivery evidence, and it's never permission to buy.</p>
+</div><div class="prac"><strong>Practice</strong><ul><li>Show rank and "relative to these N options", never "75% match".</li><li>Keep availability as its own field: in stock / out of stock / unknown.</li><li>The shopper accepts, overrides or declines. No auto-checkout.</li></ul></div></div>
+
+<div class="con"><div>
+<h3>5. Training a future retriever: coupling turns intentional, with a trap</h3>
+<p class="num">Alice's loss: distinct clicks 0.018; <span class="bad">same kettle clicked twice in the batch: 0.693 = ln 2</span></p>
+<p>If the Arranger later learns from (query, clicked product) pairs, in-batch negatives make the batch part of the objective on purpose, the way Spotify's podcast search does. The trap: if Frank ("cheap kettle") clicked the same Kettle A, it counts as a <em>wrong</em> answer for Alice's query. Her loss can't go below ln 2, however good the model is. That's Challenge&nbsp;4's lesson again: related cases in the same batch distort what the model learns.</p>
+</div><div class="prac"><strong>Practice</strong><ul><li>Mask negatives that are the same product as the positive.</li><li>Group by session (Challenge 4) when you build batches and splits.</li><li>Report batch size next to any batch-level Recall@1 or MRR.</li></ul></div></div>
+
+</div>
+</div></section>
+
+<section id="check" class="band mint"><div class="wrap">
+<div class="copyrow"><h2 style="margin:0">Build checklist for the Arranger</h2><button id="copy">Copy</button></div>
+<pre id="cl">request-weights contract, shopping assistant
+[ ] weights for request i are computed from request i only (row softmax)
+[ ] property test: alone == batched, for every request in the batch
+[ ] loud-neighbour test (one row scored near the limit) + varied batch sizes
+[ ] v1 calls one request at a time; v2 returns a result or error per request
+[ ] mask, don't pad, when candidate counts differ
+[ ] UI shows rank + "relative to these N options"; never a confidence %
+[ ] stock / price / delivery status kept separate: in stock | out | unknown
+[ ] on any discrepancy or error: "ranking unavailable" for that request only;
+    never a fabricated pick, never a change to stock status
+[ ] shopper owns accept / override / decline; no auto-checkout
+[ ] (training) mask same-product negatives; group batches by session;
+    report batch size with batch-level metrics</pre>
+</div></section>
+
+<section id="reinforce" class="band"><div class="wrap">
+<h2>The same lessons, reinforced by Spotify and Netflix</h2>
+<p>Once the shopping cases make sense, here is each one again in a system that runs at scale. Details and sources are on the earlier page, <a href="https://claude.ai/artifact/8NDH3oWGo3aCbAegaBxTFW">Batch Weights in Practice</a>. Some of these are secondary sources, and some links are my inference.</p>
+<div class="scroll"><table class="stack">
+<thead><tr><th>Arranger lesson</th><th>Spotify</th><th>Netflix</th></tr></thead>
+<tbody>
+<tr><td>1. A neighbour must not move your pick</td><td>Home-page cards are ranked within each shelf, then shelves are ranked: two axes, two questions</td><td>Artwork is picked per member and title; batch-dependent weights would break replay evaluation, which divides by logged probabilities</td></tr>
+<tr><td>2. Peak load mustn't change answers</td><td colspan="2">Closest real case: about 80 different completions out of 1,000 at temperature 0 until the inference kernels were made batch-invariant (Thinking Machines, 2025)</td></tr>
+<tr><td>3. Isolate failures</td><td>Exploration randomises a small share of home pages on purpose, so a discrepancy check must know about it</td><td>Bandits log propensities per request, which only works if each request stands alone</td></tr>
+<tr><td>4. Weights are relative to the candidate set</td><td>A card joining a shelf reshuffles the shares</td><td>Full vs sampled softmax over titles in the foundation model</td></tr>
+<tr><td>5. Training coupling is intentional</td><td>Podcast search uses the other episodes in each batch as negatives</td><td>Sampled-softmax training; "calibrated" in Steck (2018) means genre mix, not confidence</td></tr>
+</tbody></table></div>
+</div></section>
+
+<section id="quiz" class="band mint"><div class="wrap">
+<h2>Self-check: answer before you open</h2>
+<details><summary>Alice's weights change when Kettle C comes into stock. Bug or fine?</summary><p>Fine. Her own candidate set changed, so the question changed. Check that A to B is still 3 : 1. If it isn't, that's a bug.</p></details>
+<details><summary>Alice's weights change when Bob's headphone request joins her batch. Bug or fine?</summary><p>Bug. Bob adds no options and no scores to Alice's question. It also leaks Bob's taste into Alice's result.</p></details>
+<details><summary>"Which shopper should get the last discounted kettle?" Which axis is that?</summary><p>The column question: one option compared across shoppers. It's a real question, but it needs a different function, a different contract, and a person who owns the allocation policy. Don't answer it with the ranking function.</p></details>
+<details><summary>Kettle A shows weight 1.0. What can you tell the shopper?</summary><p>That it's the only option left among those considered. Not that it's certain, in stock or a good buy. Stock status is shown separately, and the shopper decides.</p></details>
+<details><summary>Why is in-batch coupling fine in training but not at the till?</summary><p>Training's question is "can the model tell this shopper's click apart from the others in the batch?", so the batch is part of the question. The till's question is "what should Alice see?", and only Alice's request belongs in that.</p></details>
+</div></section>
+
+<section id="limits" class="band"><div class="wrap">
+<h2>What this does not show</h2>
+<p>Every scenario is synthetic and mock-scored. Nothing here measures real recommendation quality, real load, Getai Arranger's actual architecture or any shopper behaviour. The "ranking unavailable" path is specified, not implemented or tested. The Spotify and Netflix parallels illustrate the concepts; they don't validate Getai.</p>
+</div></section>
+
+<script>
+{
+const LN3=Math.log(3);
+const st={fn:"fix",calls:"batch",bob:true,dan:false,c:false};
+const sm=v=>{const t=Math.max(...v),e=v.map(x=>Math.exp(x-t)),s=e.reduce((a,b)=>a+b,0);return e.map(x=>x/s)};
+const rowW=S=>S.map(sm);
+const colW=S=>{const c=S[0].map((_,j)=>sm(S.map(r=>r[j])));return S.map((r,i)=>r.map((_,j)=>c[j][i]))};
+const shop=()=>[
+ {id:"alice",who:"Alice",ask:"compare_price: best deal on a kettle",names:["Kettle A","Kettle B"].concat(st.c?["Kettle C"]:[]),s:[LN3,0].concat(st.c?[0]:[]),on:true},
+ {id:"bob",who:"Bob",ask:"compare_price: noise-cancelling headphones",names:["Headphones X","Headphones Y"],s:[3,0],on:st.bob},
+ {id:"dan",who:"Dan",ask:"size_advice: running jacket",names:["S","M","L"],s:[.5,1.2,.1],on:st.dan}];
+const fn=S=>(st.fn==="fix"?rowW:colW)(S);
+const run=reqs=>{
+  const live=reqs.filter(r=>r.on),out={};
+  if(st.calls==="one"){live.forEach(r=>out[r.id]={w:fn([r.s])[0]});return out}
+  const ragged=live.some(r=>r.s.length!==live[0].s.length);
+  if(ragged){live.forEach(r=>out[r.id]={err:"ragged matrix"});return out}
+  const W=fn(live.map(r=>r.s));live.forEach((r,i)=>out[r.id]={w:W[i]});return out;
+};
+const f=x=>x.toFixed(3).replace(/0+$/,"").replace(/\.$/,"");
+const top=(w,n)=>n[w.indexOf(Math.max(...w))];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const verdict=(r,res)=>{
+  if(!r.on)return'<p class="why">Not in this batch.</p>';
+  if(res.err)return'<p class="st bad">Ranking unavailable</p><p class="why">The batch was rejected ("'+esc(res.err)+'") because the requests have different numbers of options. It isn\'t this shopper\'s fault. Try One per call.</p>';
+  const w=res.w,sum=w.reduce((a,b)=>a+b,0);
+  if(r.id!=="alice")return'<p class="st">Top: '+esc(top(w,r.names))+'</p>';
+  const alone=sm(r.s);
+  const same=w.every((x,j)=>Math.abs(x-alone[j])<1e-12);
+  if(st.fn==="bug"){
+    const t=top(w,r.names),ta=top(alone,r.names);
+    if(st.bob&&st.calls==="batch"&&t!==ta)return'<p class="st bad">Pick flipped to '+esc(t)+'</p><p class="why">Bob\'s headphone scores share Alice\'s columns. Alone, Alice would get '+esc(ta)+'. Her result now reveals something about Bob.</p>';
+    return'<p class="st bad">Meaningless: row sums to '+f(sum)+'</p><p class="why">Down a column, each option is compared across shoppers, not within Alice\'s own choice.</p>';
+  }
+  if(st.c)return'<p class="st good">Changed, legitimately</p><p class="why">Kettle C joined Alice\'s own options. A to B is still '+(w[0]/w[1]).toFixed(2)+' to 1.</p>';
+  return'<p class="st good">Top: '+esc(top(w,r.names))+'; unaffected by the batch</p><p class="why">'+(same?'Same weights as when Alice is computed alone.':'')+'</p>';
+};
+const cards=document.getElementById("cards");
+const draw=()=>{
+  const reqs=shop(),res=run(reqs);
+  cards.innerHTML=reqs.map(r=>{
+    const x=res[r.id]||{};
+    const rows=r.on&&x.w?r.names.map((n,j)=>'<div class="opt"><span>'+esc(n)+'</span><b>'+f(x.w[j])+'</b><span class="bar"><i style="width:'+Math.min(100,x.w[j]*100).toFixed(1)+'%"></i></span></div>').join(""):r.names.map(n=>'<div class="opt"><span>'+esc(n)+'</span><b>–</b></div>').join("");
+    return'<article class="rc'+(r.on?'':' off')+'"><h3>'+esc(r.who)+'</h3><p class="ask">'+esc(r.ask)+'</p>'+rows+verdict(r,x)+'</article>';
+  }).join("");
+};
+const b=id=>document.getElementById(id);
+const sync=()=>{
+  b("mFix").setAttribute("aria-pressed",st.fn==="fix");b("mBug").setAttribute("aria-pressed",st.fn==="bug");
+  b("cBatch").setAttribute("aria-pressed",st.calls==="batch");b("cOne").setAttribute("aria-pressed",st.calls==="one");
+  b("tBob").setAttribute("aria-pressed",st.bob);b("tDan").setAttribute("aria-pressed",st.dan);b("tC").setAttribute("aria-pressed",st.c);
+  draw();
+};
+b("mFix").addEventListener("click",()=>{st.fn="fix";sync()});
+b("mBug").addEventListener("click",()=>{st.fn="bug";sync()});
+b("cBatch").addEventListener("click",()=>{st.calls="batch";sync()});
+b("cOne").addEventListener("click",()=>{st.calls="one";sync()});
+b("tBob").addEventListener("click",()=>{st.bob=!st.bob;sync()});
+b("tDan").addEventListener("click",()=>{st.dan=!st.dan;sync()});
+b("tC").addEventListener("click",()=>{st.c=!st.c;sync()});
+b("copy").addEventListener("click",async()=>{try{await navigator.clipboard.writeText(b("cl").textContent);b("copy").textContent="Copied"}catch(e){b("copy").textContent="Select and copy"}});
+sync();
+}
+</script>
+</body>
+</html>
