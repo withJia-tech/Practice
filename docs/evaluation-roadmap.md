@@ -4,7 +4,7 @@ Each phase's claim is written here **before** it is built. A claim chosen after
 the results are seen can be bent to fit them. Changing a claim after a phase
 has started is a new evaluation and is stated as one (see `CLAUDE.md`).
 
-Status: phase 1 done. Phase 3 is next and waits on decisions D1 to D4 below.
+Status: phase 1 done. Phase 3 built; D1 to D4 approved by the project owner on 10 Dec 2026.
 
 ## The rule every phase follows
 
@@ -20,7 +20,7 @@ State the claim, then choose the split that tests it:
 | Phase | Claim | Group | Split | Mirrors (public example) | Data needed | Status |
 |---|---|---|---|---|---|---|
 | 1 | Works on new shopping sessions | Session | Whole sessions held out | n/a | session ID | Done: `data/test_sessions.txt`, `docs/evaluation-claim.md` |
-| 3 | Given the first *k* turns of an unseen session, predicts later intents | Session | Held-out sessions; first *k* turns revealed, the rest predicted | Spotify Sequential Skip Prediction (first half of a listening session given, second half predicted) | turn order | Next: waits on D1 to D4 |
+| 3 | Given the first *k* turns of an unseen session, predicts later intents | Session | Held-out sessions; first *k* turns revealed, the rest predicted | Spotify Sequential Skip Prediction (first half of a listening session given, second half predicted) | turn order | Built: `phase3.py`, `test_phase3.py`; results in `docs/evaluation-claim.md` |
 | 2 | Personalises for new users from little data | User | Held-out users; first *k* sessions revealed, the rest predicted; *k* = 0 is cold start | Spotify Million Playlist Dataset (playlist continuation from seed tracks, some title only) | user ID, order across sessions | Needs timestamps |
 | 4 | Improves for returning users over time | User, seen allowed | Each user's latest session held out; repeated across time windows to see drift | Netflix Prize (held-out ratings were each user's most recent) | timestamps | Needs timestamps |
 | 5 | Stays reliable when retrained on its own traffic | Traffic slice | A slice of traffic the model does not influence is the test set | General recommender practice for feedback loops | real traffic | Not possible in the prototype |
@@ -32,27 +32,28 @@ changed from session to user.
 Details of the public examples are recalled, not checked against their official
 pages. Check before citing them.
 
-## Phase 3: decisions pending approval
+## Phase 3: decisions
 
 | ID | Decision | Proposal | Approved by |
 |---|---|---|---|
-| D1 | What is predicted | The intent of each later turn in the session | _Pending: project owner_ |
-| D2 | Values of *k* | 1 and 2 turns revealed | _Pending: project owner_ |
-| D3 | Claim wording | "Given the first *k* turns of an unseen session, predicts later intents; sessions disjoint, users may overlap." | _Pending: project owner_ |
-| D4 | **Blocking:** intent never changes within a synthetic session | Let intent change within a session with some probability, and reveal only the text of revealed turns, not their labels | _Pending: project owner_ |
+| D1 | What is predicted | The intent of each later turn in the session | Project owner, 10 Dec 2026 |
+| D2 | Values of *k* | 1 and 2 turns revealed | Project owner, 10 Dec 2026 |
+| D3 | Claim wording | "Given the first *k* turns of an unseen session, predicts later intents; sessions disjoint, users may overlap." | Project owner, 10 Dec 2026 |
+| D4 | Intent never changes within a synthetic session (resolved) | Let intent change within a session with some probability, and reveal only the text of revealed turns, not their labels | Project owner, 10 Dec 2026 |
 
-**Why D4 blocks phase 3.** In `leakage_demo.make_cases`, every turn in a session
+**Why D4 was needed.** In `leakage_demo.make_cases`, every turn in a session
 has the same intent. If revealed turns carry their labels, copying the last
 revealed intent scores 100% and the phase measures nothing. Real visits can
 contain more than one intent; the synthetic data cannot.
 
-**Sample size at the frozen test sessions** (12 sessions, measured on
-`make_cases(seed=0)`):
+**Sample size at the frozen test sessions** (12 sessions). The estimate was
+made on phase 1 data before the build; the actual phase 3 data has its own
+session lengths:
 
-| *k* | Test sessions with turns left to predict | Turns to predict |
+| *k* | Estimate (`make_cases`) | Actual (`phase3.make_turns`) |
 |---|---|---|
-| 1 | 12 | 31 |
-| 2 | 9 | 19 |
+| 1 | 31 turns from 12 sessions | 23 turns from 12 sessions |
+| 2 | 19 turns from 9 sessions | 11 turns from 7 sessions |
 
 Sessions with *k* or fewer turns drop out at that *k*. Numbers this small give
 wide uncertainty, so results are reported with session-level confidence
