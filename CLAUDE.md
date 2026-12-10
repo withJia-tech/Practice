@@ -4,7 +4,7 @@ Python 3.10+, standard library only. Run the tests with `python -m unittest -v`.
 
 ## Evaluation splits
 
-- Every train/test split must name its group unit and pass the contract tests; never use a row-level split for session data.
+- Every train/test split must match the claim in `docs/evaluation-claim.md`: name its group unit, and never split at random within a group. If the claim allows seen groups, split each group by time.
 - A split function must take its group unit or its test groups as a required argument. Follow `split_cases(rows, test_sessions)` in `split_cases.py`.
 - Test membership is frozen in `data/test_sessions.txt`. Do not edit it. Any change is a new evaluation: a person must approve it, and `docs/evaluation-claim.md` must be rewritten to say what changed.
 - Report every result with its claim beside it, for example "session-disjoint; users may overlap". The current claim is in `docs/evaluation-claim.md`.
