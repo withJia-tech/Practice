@@ -36,10 +36,10 @@ pages. Check before citing them.
 
 | ID | Decision | Proposal | Approved by |
 |---|---|---|---|
-| D1 | What is predicted | The intent of each later turn in the session | _pending_ |
-| D2 | Values of *k* | 1 and 2 turns revealed | _pending_ |
-| D3 | Claim wording | "Given the first *k* turns of an unseen session, predicts later intents; sessions disjoint, users may overlap." | _pending_ |
-| D4 | **Blocking:** intent never changes within a synthetic session | Let intent change within a session with some probability, and reveal only the text of revealed turns, not their labels | _pending_ |
+| D1 | What is predicted | The intent of each later turn in the session | _Pending: project owner_ |
+| D2 | Values of *k* | 1 and 2 turns revealed | _Pending: project owner_ |
+| D3 | Claim wording | "Given the first *k* turns of an unseen session, predicts later intents; sessions disjoint, users may overlap." | _Pending: project owner_ |
+| D4 | **Blocking:** intent never changes within a synthetic session | Let intent change within a session with some probability, and reveal only the text of revealed turns, not their labels | _Pending: project owner_ |
 
 **Why D4 blocks phase 3.** In `leakage_demo.make_cases`, every turn in a session
 has the same intent. If revealed turns carry their labels, copying the last

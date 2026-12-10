@@ -16,7 +16,7 @@ write a new claim and say what changed.
 | How the membership was produced | `leakage_demo.split_cases(make_cases(seed=0), seed=0)` |
 | Partition sizes | 166 development cases, 43 test cases |
 | Contract | C1 no session on both sides, C2 every case exactly once, C3 deterministic: passing |
-| Split unit approved by | _Pending: a person signs here before this claim is used_ |
+| Split unit approved by | _Pending: project owner_ |
 
 ## Result
 
