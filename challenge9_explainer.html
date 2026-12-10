@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Getai worst-path explainer</title>
+<meta name="claude:search" content="An interactive explainer showing how an overall success rate can hide a failing path in a shopping assistant. Move sliders for traffic mix, per-path success, a release bar and dropped timeouts, and watch the pooled rate and the worst-path rate diverge as checkout-lane bars. Includes worked shopping examples, music-app and streaming-app parallels, and a checklist of testing habits. Also called worst-group success rate or subgroup reliability.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday learning: calm, exact, worked numbers
+   IDEA a store's end-of-day till report, one checkout lane per interface path
+   PICTURE two lanes of attempts (confirmed, failed, timed out) beside a till slip: pooled vs worst path
+   COLOUR fixed light for glare: white ground, deep green ink-accent, lime-white field, coral for failure
+   TYPE Inter Tight 700 + Inter
+   LAYOUT title across the top; controls left, lanes and slip right; phone: title, picture, controls */
+:root{color-scheme:light;--bg:#fff;--ink:#13201d;--mut:#46554f;--grn:#00463c;--grn2:#2f7d64;--lime:#e6f5c8;--cor:#ff6f59;--corT:#b3341c;--corL:#ffd9d1;--line:#cfd9d4;--panel:#f5f8f2}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;letter-spacing:-.02em;line-height:1.08;margin:0;text-wrap:balance}
+h1{font-size:clamp(32px,4.6vw,50px);max-width:20ch}
+h2{font-size:clamp(24px,3vw,32px);margin-bottom:12px}
+h3{font-size:19px;margin-bottom:6px}
+p{margin:0 0 12px;max-width:68ch}
+a{color:var(--grn)}
+code{font:14px/1.4 ui-monospace,Menlo,monospace;background:var(--panel);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+.band{padding-block:clamp(28px,4vw,56px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.top{background:var(--lime);padding-bottom:20px}
+.lede{font-size:17px;margin-top:14px;color:var(--ink)}
+.calc{background:var(--lime);padding-top:8px}
+.grid{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:24px;grid-template-areas:"ctl pic"}
+.ctl{grid-area:ctl;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:20px}
+.pic{grid-area:pic;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:18px}
+.pre{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.pre button{font:600 15px Inter,sans-serif;min-height:44px;padding:0 14px;border-radius:22px;border:1.5px solid var(--grn);background:var(--bg);color:var(--grn);cursor:pointer}
+.pre button[aria-pressed=true]{background:var(--grn);color:#fff}
+.pre button:focus-visible,input:focus-visible{outline:3px solid var(--cor);outline-offset:2px}
+.f{display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 12px;margin-bottom:10px}
+.f label{font-weight:600;font-size:15px}
+.f output{font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
+.f input[type=range]{grid-column:1/-1;width:100%;height:36px;accent-color:var(--grn);margin:0}
+.f input[type=number]{font:16px Inter,sans-serif;width:8em;min-height:44px;padding:0 10px;border:1.5px solid var(--line);border-radius:8px;color:var(--ink);background:var(--bg)}
+.chk{display:flex;gap:10px;align-items:center;min-height:44px;font-weight:600;font-size:15px;cursor:pointer}
+.chk input{width:22px;height:22px;accent-color:var(--corT)}
+.hint{font-size:14px;color:var(--mut);margin:4px 0 0}
+.lane{display:grid;gap:4px}
+.lh{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 12px;font-size:15px}
+.lh b{font-size:16px}
+.tag{font:600 13px Inter,sans-serif;background:var(--corL);color:var(--corT);padding:2px 8px;border-radius:10px;margin-left:6px;white-space:nowrap}
+.track{height:46px;background:var(--panel);border-radius:6px;overflow:hidden}
+.bar{height:100%;display:flex;transition:width .35s ease}
+.bar span{height:100%;transition:width .35s ease}
+.ok{background:var(--grn2)}
+.no{background:var(--cor)}
+.to{background:repeating-linear-gradient(45deg,var(--cor) 0 5px,var(--corL) 5px 10px)}
+.to.ghost{background:repeating-linear-gradient(45deg,transparent 0 5px,#e9eeeb 5px 10px);outline:2px dashed var(--mut);outline-offset:-2px}
+.ls{font-size:14px;color:var(--mut)}
+.key{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;color:var(--mut)}
+.key i{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:6px}
+.slip{border-top:2px dashed var(--line);padding-top:16px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:16px}
+.slip .k{font-size:14px;font-weight:600;color:var(--mut)}
+.big{font:700 clamp(40px,6vw,68px)/1 "Inter Tight",sans-serif;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.mid{font:700 clamp(28px,3.6vw,38px)/1 "Inter Tight",sans-serif;font-variant-numeric:tabular-nums;color:var(--mut)}
+.bad{color:var(--corT)}.good{color:var(--grn)}
+.v{grid-column:1/-1;background:var(--panel);border-radius:8px;padding:12px 14px;font-size:15px}
+.v p{margin:0}
+.mini{display:none}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:10px 12px;border-bottom:1px solid var(--line)}
+th{font-family:"Inter Tight",sans-serif;font-size:15px;background:var(--panel)}
+td:first-child{font-weight:600;white-space:nowrap}
+.scroll{overflow-x:auto}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px;margin-top:16px}
+.card{border:1px solid var(--line);border-radius:12px;padding:18px;background:var(--bg)}
+.card .c{font-size:14px;color:var(--mut);margin:8px 0 0;overflow-wrap:anywhere}
+.card .c b{color:var(--ink)}
+.alt{background:var(--panel)}
+.note{font-size:14px;color:var(--mut)}
+ul.h{padding-left:20px;margin:12px 0 0;display:grid;gap:10px;max-width:78ch}
+footer{font-size:14px;color:var(--mut);border-top:1px solid var(--line)}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr);grid-template-areas:"pic" "ctl"}}
+@media(max-width:600px){
+ .slip{grid-template-columns:minmax(0,1fr)}
+ .mini{display:flex;position:sticky;top:0;z-index:2;justify-content:space-between;gap:8px;background:var(--grn);color:#fff;margin:-20px -20px 14px;padding:10px 20px;border-radius:12px 12px 0 0;font-weight:600;font-size:15px}
+ table{font-size:14px}th,td{padding:8px 6px}
+ .stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}
+ .stack td{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:8px;border:0;padding:3px 0;white-space:normal}
+ .stack td::before{content:attr(data-l);font-weight:600;color:var(--mut)}
+}
+@media(prefers-reduced-motion:reduce){.bar,.bar span{transition:none}}
+</style>
+</head>
+<body>
+<header class="band top"><div class="wrap">
+ <h1>A 92% release report can hide a phone path at 60%</h1>
+ <p class="lede">Challenge 9 in shopping terms. Getai Arranger makes a suggestion; the shopper accepts, overrides or declines on a desktop keyboard or a phone screen. Move the controls: the <b>pooled</b> rate swings with who showed up this week, while the <b>worst-path</b> rate, the one the release question asks for, stays put.</p>
+</div></header>
+
+<section class="band calc" aria-label="Interactive release report"><div class="wrap grid">
+ <div class="ctl">
+  <div class="mini" aria-hidden="true"><span id="mP"></span><span id="mW"></span></div>
+  <div class="pre" role="group" aria-label="Presets">
+   <button type="button" data-p="pilot">Pilot week</button>
+   <button type="button" data-p="launch">Launch week</button>
+   <button type="button" data-p="tiny">Phone: 1 of 2</button>
+   <button type="button" data-p="healthy">Both healthy</button>
+  </div>
+  <div class="f"><label for="iN">Attempts this week</label><output></output><input id="iN" type="number" min="2" max="1000000" step="1" inputmode="numeric"></div>
+  <div class="f"><label for="iS">Share of attempts on phone</label><output id="oS"></output><input id="iS" type="range" min="1" max="95" step="1"></div>
+  <div class="f"><label for="iK">Desktop success rate</label><output id="oK"></output><input id="iK" type="range" min="0" max="100" step="1"></div>
+  <div class="f"><label for="iT">Phone success rate</label><output id="oT"></output><input id="iT" type="range" min="0" max="100" step="1"></div>
+  <div class="f"><label for="iB">Release bar (set by a person)</label><output id="oB"></output><input id="iB" type="range" min="50" max="99" step="1"></div>
+  <label class="chk"><input id="iD" type="checkbox"> Collector drops timed-out attempts</label>
+  <p class="hint">Five in eight failures here are timeouts: the shopper tapped, saw a spinner and left.</p>
+ </div>
+ <div class="pic">
+  <div class="key"><span><i class="ok"></i>Confirmed</span><span><i class="no"></i>No matching confirmation</span><span><i class="to"></i>Timed out</span></div>
+  <div id="lanes"></div>
+  <div class="slip">
+   <div><div class="k">All attempts (pooled)</div><div class="mid" id="pP"></div><div class="ls" id="pC"></div></div>
+   <div><div class="k">Less reliable path (asked for)</div><div class="big" id="wP"></div><div class="ls" id="wC"></div></div>
+   <div class="v" id="verdict"></div>
+  </div>
+ </div>
+</div></section>
+
+<section class="band"><div class="wrap">
+ <h2>The drill maps one-to-one onto a Getai shopping session</h2>
+ <p>Example: a shopper looks at a jacket in size L, and Getai's size advice suggests M because this brand runs large.</p>
+ <div class="scroll"><table class="stack">
+  <thead><tr><th>The challenge says</th><th>In Getai Arranger</th><th>Concretely</th></tr></thead>
+  <tbody id="map"></tbody>
+ </table></div>
+</div></section>
+
+<section class="band alt"><div class="wrap">
+ <h2>Seven ways a shopping week fools the report</h2>
+ <p>Each one is a real way teams ship a broken path while the dashboard looks green. The test names point to <code>test_report.py</code>.</p>
+ <div class="cards" id="traps"></div>
+</div></section>
+
+<section class="band"><div class="wrap">
+ <h2>The same shape at Spotify and Netflix</h2>
+ <p class="note">Imagined features with made-up numbers. They show the pattern, not how either company builds or measures its apps.</p>
+ <div class="scroll"><table class="stack">
+  <thead><tr><th></th><th>Getai Arranger</th><th>Spotify, imagined</th><th>Netflix, imagined</th></tr></thead>
+  <tbody id="cmp"></tbody>
+ </table></div>
+</div></section>
+
+<section class="band alt"><div class="wrap">
+ <h2>Habits to carry into every build</h2>
+ <ul class="h" id="hab"></ul>
+</div></section>
+
+<footer class="band"><div class="wrap">
+ <p>All numbers are sample data. Getai Arranger's screens are assumed from the challenge text and this repo's synthetic shopping cases (size advice, price comparison, returns, order tracking); correct them where the real flow differs. The report function itself is in <code>report.py</code>.</p>
+</div></footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const PRE={
+ pilot:{N:1000,share:10,kb:96,tc:60,bar:85,drop:false},
+ launch:{N:1000,share:80,kb:96,tc:60,bar:85,drop:false},
+ tiny:{N:102,share:2,kb:90,tc:50,bar:85,drop:false},
+ healthy:{N:1000,share:50,kb:96,tc:94,bar:85,drop:false}
+};
+let S={...PRE.pilot},cur='pilot';
+const TO=5/8;
+const fmt=n=>n.toLocaleString('en');
+const pc=(k,n)=>n?(Math.round(1000*k/n)/10)+'%':'None';
+function lane(n,p){const ok=Math.round(n*p/100),fail=n-ok,to=Math.round(fail*TO);return{n,ok,to,other:fail-to,log:S.drop?n-to:n}}
+function wil(k,n){if(!n)return null;const z=1.96,p=k/n,d=1+z*z/n,c=(p+z*z/(2*n))/d,h=z*Math.sqrt(p*(1-p)/n+z*z/(4*n*n))/d;return[Math.max(0,c-h),Math.min(1,c+h)]}
+const rng=(k,n)=>{const w=wil(k,n);return w?`likely ${Math.round(w[0]*100)}–${Math.round(w[1]*100)}%`:''};
+
+function draw(){
+ const tn=Math.round(S.N*S.share/100),kn=S.N-tn;
+ const L=[{name:'Desktop · keyboard',...lane(kn,S.kb)},{name:'Phone · touch',...lane(tn,S.tc)}];
+ const mx=Math.max(...L.map(l=>l.n),1);
+ const rate=l=>l.log?l.ok/l.log:null;
+ const none=L.some(l=>!l.log);
+ const w=none?null:L.reduce((a,b)=>rate(b)<rate(a)?b:a);
+ $('lanes').innerHTML=L.map(l=>{
+  const seg=(c,v,x='')=>`<span class="${c}${x}" style="width:${l.n?100*v/l.n:0}%"></span>`;
+  return `<div class="lane" style="margin-bottom:14px"><div class="lh"><span><b>${l.name}</b>${l===w&&rate(L[0])!==rate(L[1])?'<span class="tag">less reliable path</span>':''}</span>
+  <span>${fmt(l.ok)} of ${fmt(l.log)} confirmed · <b>${pc(l.ok,l.log)}</b></span></div>
+  <div class="track"><div class="bar" style="width:${100*l.n/mx}%">${seg('ok',l.ok)}${seg('no',l.other)}${seg('to',l.to,S.drop?' ghost':'')}</div></div>
+  <div class="ls">${l.log?rng(l.ok,l.log):'no attempts: the report returns None, not 0%'}${S.drop&&l.to?` · ${fmt(l.to)} timeouts never logged`:''}</div></div>`}).join('');
+ const ok=L[0].ok+L[1].ok,lg=L[0].log+L[1].log;
+ const pr=lg?ok/lg:null,wr=w?rate(w):null,b=S.bar/100;
+ $('pP').textContent=none?'None':pc(ok,lg);
+ $('pC').textContent=none?'':`${fmt(ok)} of ${fmt(lg)} attempts`;
+ $('wP').textContent=w?pc(w.ok,w.log):'None';
+ $('wP').className='big '+(wr===null?'':wr>=b?'good':'bad');
+ $('wC').textContent=w?`${w.name.split(' ·')[0]}: ${fmt(w.ok)} of ${fmt(w.log)} · ${rng(w.ok,w.log)}`:'A path with no attempts means no evidence yet';
+ $('mP').textContent=`Pooled ${none?'None':pc(ok,lg)}`;
+ $('mW').textContent=`Worst path ${w?pc(w.ok,w.log):'None'}`;
+ let v;
+ if(none)v='One path has no attempts, so there is no evidence about it. The report returns None rather than guessing.';
+ else if(pr>=b&&wr<b)v=`<b class="bad">The trap.</b> The pooled ${pc(ok,lg)} clears your ${S.bar}% bar, but ${w.name.split(' ·')[0].toLowerCase()} shoppers succeed only ${pc(w.ok,w.log)} of the time. A pooled report would wave this through.`;
+ else if(wr>=b)v=`<b class="good">Both paths clear ${S.bar}%.</b> The evidence supports release; a person still makes the call.`;
+ else v=`<b class="bad">Both numbers miss ${S.bar}%.</b> Here even the pooled rate shows the problem, but only the worst path tells you where it is.`;
+ if(w&&w.log<30)v+=` With only ${w.log} attempt${w.log===1?'':'s'} on that path, the true rate could be anywhere ${rng(w.ok,w.log).replace('likely ','in ')}: get more attempts before changing the interface.`;
+ if(S.drop)v+=' Timeouts are missing from the denominators, so both rates are flattered.';
+ $('verdict').innerHTML=`<p>${v}</p>`;
+ $('iN').value=S.N;
+ $('iS').value=S.share;$('oS').textContent=`${S.share}% · ${fmt(tn)}`;
+ $('iK').value=S.kb;$('oK').textContent=S.kb+'%';
+ $('iT').value=S.tc;$('oT').textContent=S.tc+'%';
+ $('iB').value=S.bar;$('oB').textContent=S.bar+'%';
+ $('iD').checked=S.drop;
+ document.querySelectorAll('.pre button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.p===cur));
+}
+const set=(k,v)=>{S[k]=v;cur='';draw()};
+$('iN').addEventListener('change',e=>set('N',Math.min(1e6,Math.max(2,Math.round(+e.target.value)||2))));
+$('iS').addEventListener('input',e=>set('share',+e.target.value));
+$('iK').addEventListener('input',e=>set('kb',+e.target.value));
+$('iT').addEventListener('input',e=>set('tc',+e.target.value));
+$('iB').addEventListener('input',e=>set('bar',+e.target.value));
+$('iD').addEventListener('change',e=>set('drop',e.target.checked));
+document.querySelectorAll('.pre button').forEach(x=>x.addEventListener('click',()=>{cur=x.dataset.p;S={...PRE[cur]};draw()}));
+
+const MAP=[
+ ['Recommendation','A suggestion Getai makes inside a shopping session','"This brand runs large: try M instead of your usual L."'],
+ ['Performer','The shopper using Getai','Anyone with a jacket in their cart'],
+ ['Accept','Take the suggestion','Size M goes into the cart'],
+ ['Override','Choose something else','Picks size S instead'],
+ ['Decline','Keep things as they were','Keeps size L, and Getai records "kept your choice"'],
+ ['Keyboard path','Desktop web, keyboard and mouse','Tab to the button, press Enter'],
+ ['Touch path','Phone app or mobile web','Tap the card'],
+ ['Success','Decision submitted and the matching confirmation shown','Tap Accept, see "Size M added ✓"'],
+ ['Not a success','A confirmation that doesn\'t match the decision','Tap Decline, see "Added to cart"'],
+ ['Timeout','Started, never confirmed. Still in the denominator','Tap Accept, spinner, shopper leaves'],
+ ['Batch','One aggregate from the collector, such as per hour per server','("touch", 41, 70)'],
+ ['None','A path with no attempts at all: no evidence, not 0%','Phone build not shipped yet'],
+ ['Release decision','A person reads the report and decides','Product lead holds the phone launch']];
+$('map').innerHTML=MAP.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('');
+
+const TRAPS=[
+ ['The pooled rate moves with who shows up','Pilot week: staff test on laptops, 900 desktop attempts at 96% and 100 phone attempts at 60%. Pooled: 924 of 1,000 = 92.4%. At launch, real shoppers are 80% on phones and the same two paths pool to 67.2%. The product didn\'t change, only the mix. The phone path was 60% all along.','test_healthy_pool_cannot_hide_a_failing_path'],
+ ['Dropped timeouts make phones look better','Phone: 100 attempts, 60 confirmed, 25 timeouts. If the collector only logs attempts that reach "submitted", phone reads 60 of 75 = 80%. To spot it, count recommendation cards shown and tapped, and compare with the attempts in the batches.','test_timeout_stays_in_the_denominator (the collector itself still needs a trace)'],
+ ['Judging hour by hour cries wolf','Hourly batches: at 3am one phone shopper times out, so that batch reads 0 of 1. The lowest batch rate says 0% while phone is 60 of 100 for the week. Total each path first, then compare.','test_split_batch_is_not_judged_batch_by_batch, test_random_splits_and_shuffles'],
+ ['Counting only accepts rewards nagging','If success means "accepted", a shopper who correctly keeps size L counts as a failure, and the team is pushed to make Getai pushier. Decline and override are successes when they are recorded and confirmed.','Success is defined as submitted plus matching confirmation, whatever the decision'],
+ ['The worst number only covers the groups you split','Phone at 60% hides a worse cell: accept 48 of 60 (80%), override 10 of 20 (50%), decline 2 of 20 (10%), because "Keep my size" sits under the sticky checkout bar. Split by path and decision before trusting the minimum. This is the paper\'s word "group".','Not caught: the report only splits by path'],
+ ['Two attempts aren\'t evidence','Phone 1 of 2 = 50%, but the plausible true rate runs from about 9% to 91%. An exact fraction also drops the count: 1/2 equals 500/1000. Show "1 of 2" beside the rate.','KnownLimits.test_rate_does_not_carry_its_sample_size'],
+ ['Attempts aren\'t shoppers','One shopper tapping a dead Accept button five times creates five failures. 300 attempts might be 40 people. The milestone of more than 200 distinct people needs shoppers counted once, which this report deliberately doesn\'t read.','Out of scope by design: the report reads no identity']];
+$('traps').innerHTML=TRAPS.map(t=>`<div class="card"><h3>${t[0]}</h3><p>${t[1]}</p><p class="c"><b>Caught by:</b> ${t[2]}</p></div>`).join('');
+
+const CMP=[
+ ['Recommendation','Size advice on a jacket','A suggested track for your playlist','A title in a "Because you watched" row'],
+ ['Accept','Put size M in the cart','Add the track','Play the title'],
+ ['Override','Choose size S','Pick a different suggested track','Choose another title from the row'],
+ ['Decline','Keep size L','Dismiss the suggestion','Rate it "Not for me"'],
+ ['Paths','Desktop keyboard, phone touch','Phone touch, in-car voice','TV remote, phone touch'],
+ ['Success','Decision saved, matching confirmation shown','Action saved, matching confirmation ("Added to Road trip")','Rating saved, row updates to match'],
+ ['A failure the average hides','Phone declines fail under a sticky checkout bar','Voice "dismiss" heard as "add": a mismatched confirmation. Voice is a small share of volume, so the pooled rate barely moves','On one TV model the remote\'s focus skips "Not for me", so declines time out. Plays work, so the TV path still looks fine'],
+ ['Group you\'d need','Path × decision','Path × decision','Device model × decision']];
+$('cmp').innerHTML=CMP.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td></tr>`).join('');
+
+const HAB=[
+ '<b>Write the success definition as one sentence before the code:</b> decision submitted plus matching confirmation, and all three decisions count.',
+ '<b>Put every started attempt in the denominator,</b> then trace one synthetic timeout from the first tap to the reported number.',
+ '<b>Total each group first, then compare groups.</b> Never compare batches.',
+ '<b>Report the worst group with its counts,</b> "60 of 100", and its likely range, not a bare percentage.',
+ '<b>Keep "no evidence" separate from "measured zero":</b> None is not 0%.',
+ '<b>Test with fixtures where the wrong metric gives a different answer,</b> and repackage the same attempts to prove batching and order don\'t matter.',
+ '<b>Choose groups on purpose</b> (path × decision, device model) and write down the ones you didn\'t split.',
+ '<b>Count people separately from attempts.</b>',
+ '<b>Leave the release call to a person.</b> The report is evidence, not the decision.'];
+$('hab').innerHTML=HAB.map(h=>`<li>${h}</li>`).join('');
+draw();
+}
+</script>
+</body>
+</html>
