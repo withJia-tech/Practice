@@ -15,21 +15,21 @@ class DataContract(unittest.TestCase):
 
     def test_session_split_honours_contract(self):
         for seed in range(20):
-            train, test = split_cases(self.cases, seed=seed)
+            train, test = split_cases(self.cases, seed=seed, group_key="session_id")
             self.assertEqual(check_contract(self.cases, train, test), [],
                              f"seed={seed}")
 
     def test_deterministic(self):  # C3
-        self.assertEqual(split_cases(self.cases, seed=7),
-                         split_cases(self.cases, seed=7))
+        self.assertEqual(split_cases(self.cases, seed=7, group_key="session_id"),
+                         split_cases(self.cases, seed=7, group_key="session_id"))
 
     def test_checker_catches_duplicates(self):
-        train, test = split_cases(self.cases)
+        train, test = split_cases(self.cases, group_key="session_id")
         self.assertTrue(check_contract(self.cases, train, test + train[:1]))
 
     def test_user_level_dependence_is_not_covered(self):
         # Documents the limitation: C1 passes yet users still cross.
-        train, test = split_cases(self.cases)
+        train, test = split_cases(self.cases, group_key="session_id")
         self.assertFalse(leaked_groups(train, test, "session_id"))
         self.assertTrue(leaked_groups(train, test, "user_id"))
         # Stricter grouping removes that known dependence too.

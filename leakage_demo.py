@@ -15,8 +15,19 @@ Python 3.10+, standard library only.  Run:  python leakage_demo.py
 from __future__ import annotations
 
 import random
+import sys
 from collections import Counter
 from dataclasses import dataclass
+from pathlib import Path
+
+from split_cases import split_cases as partition_cases
+
+CLAIM = "session-disjoint; users may overlap"
+FROZEN_TEST_SESSIONS = Path(__file__).resolve().parent / "data" / "test_sessions.txt"
+
+
+class EvaluationError(ValueError):
+    """The evaluation contract failed; no score may be produced."""
 
 INTENTS = ["return_item", "compare_price", "track_order", "size_advice"]
 PRODUCTS = ["kettle", "sneaker", "headphones", "backpack", "lamp", "blender",
@@ -81,7 +92,8 @@ def split_cases_faulty(cases: list[Case], test_frac: float = 0.2,
 # Fixed: split SESSIONS, then expand to cases.
 # --------------------------------------------------------------------------
 def split_cases(cases: list[Case], test_frac: float = 0.2, seed: int = 0,
-                group_key: str = "session_id") -> tuple[list[Case], list[Case]]:
+                *, group_key: str) -> tuple[list[Case], list[Case]]:
+    """Exploratory group split; the evaluation runner uses frozen membership."""
     groups = sorted({getattr(c, group_key) for c in cases})
     random.Random(seed).shuffle(groups)
     n_test = max(1, round(len(groups) * test_frac))
@@ -89,6 +101,33 @@ def split_cases(cases: list[Case], test_frac: float = 0.2, seed: int = 0,
     train = [c for c in cases if getattr(c, group_key) not in test_groups]
     test = [c for c in cases if getattr(c, group_key) in test_groups]
     return train, test
+
+
+def load_test_sessions(path: Path | None = None) -> frozenset[str]:
+    """Read the required membership file; never generate a fallback split."""
+    path = FROZEN_TEST_SESSIONS if path is None else path
+    lines = path.read_text(encoding="utf-8").splitlines()
+    if not lines:
+        raise EvaluationError("test session file is empty")
+    sessions: set[str] = set()
+    for number, line in enumerate(lines, 1):
+        session = line.strip()
+        if not session:
+            raise EvaluationError(f"blank test session at line {number}")
+        if session in sessions:
+            raise EvaluationError(f"duplicate test session {session!r}")
+        sessions.add(session)
+    return frozenset(sessions)
+
+
+def split_frozen_cases(cases: list[Case],
+                       test_sessions: frozenset[str]) -> tuple[list[Case], list[Case]]:
+    """Apply supplied membership through the validated metadata splitter."""
+    rows = [(c.case_id, c.session_id) for c in cases]
+    dev_rows, test_rows = partition_cases(rows, test_sessions)
+    by_id = {c.case_id: c for c in cases}
+    return ([by_id[cid] for cid, _ in dev_rows],
+            [by_id[cid] for cid, _ in test_rows])
 
 
 # --------------------------------------------------------------------------
@@ -101,7 +140,7 @@ def leaked_groups(train: list[Case], test: list[Case],
 
 def check_contract(cases: list[Case], train: list[Case],
                    test: list[Case]) -> list[str]:
-    """Return a list of violations; empty means C1 and C2 hold."""
+    """Check session separation, exact case preservation and usable sizes."""
     problems = []
     leak = leaked_groups(train, test)
     if leak:
@@ -112,6 +151,13 @@ def check_contract(cases: list[Case], train: list[Case],
         problems.append("C2: cases dropped or invented")
     if any(n > 1 for n in ids.values()):
         problems.append("C2: case appears in more than one split")
+    if len({c.case_id for c in cases}) != len(cases):
+        problems.append("C2: duplicate case IDs in source data")
+    originals = {c.case_id: c for c in cases}
+    if any(originals.get(c.case_id) != c for c in train + test):
+        problems.append("C2: partition contains altered or invented cases")
+    if not train or not test:
+        problems.append("evaluation requires nonempty development and test sets")
     return problems
 
 
@@ -119,7 +165,8 @@ def check_contract(cases: list[Case], train: list[Case],
 # Why it matters: a memorising 1-NN "assistant" scores high only when
 # siblings leak.  Token overlap with the order ref finds the sibling.
 # --------------------------------------------------------------------------
-def nn_accuracy(train: list[Case], test: list[Case]) -> float:
+def _score_accuracy(train: list[Case], test: list[Case]) -> float:
+    """Internal arithmetic; call nn_accuracy for validated evaluation."""
     def toks(q: str) -> set[str]:
         return set(q.split())
     tr = [(toks(c.query), c.intent) for c in train]
@@ -131,22 +178,41 @@ def nn_accuracy(train: list[Case], test: list[Case]) -> float:
     return hits / len(test)
 
 
-def report(name: str, cases, train, test) -> None:
-    v = check_contract(cases, train, test)
+def nn_accuracy(cases: list[Case], train: list[Case], test: list[Case],
+                *, test_sessions: frozenset[str]) -> float:
+    """Fail closed before invoking the scorer, including membership checks."""
+    # Validates metadata and rejects unknown/empty/duplicate IDs. Reconstructing
+    # the expected partition does not fit the model or inspect its score.
+    split_frozen_cases(cases, test_sessions)
+    problems = check_contract(cases, train, test)
+    if {c.session_id for c in test} != test_sessions:
+        problems.append("test membership differs from frozen sessions")
+    if problems:
+        raise EvaluationError("; ".join(problems))
+    return _score_accuracy(train, test)
+
+
+def report(name: str, cases, train, test, *, test_sessions: frozenset[str]) -> None:
+    accuracy = nn_accuracy(cases, train, test, test_sessions=test_sessions)
     print(f"{name:<18} train={len(train):3d} test={len(test):3d} "
-          f"1-NN acc={nn_accuracy(train, test):.2f}  "
-          f"contract={'PASS' if not v else 'FAIL'}")
-    for p in v:
-        print(f"{'':<18} - {p}")
+          f"1-NN acc={accuracy:.2f}  contract=PASS  claim={CLAIM}")
 
 
-if __name__ == "__main__":
-    cases = make_cases()
-    print(f"{len(cases)} cases from {len({c.session_id for c in cases})} sessions\n")
-    report("row split (bad)", cases, *split_cases_faulty(cases))
-    report("session split", cases, *split_cases(cases))
-    tr, te = split_cases(cases)
+def main() -> int:
+    try:
+        sessions = load_test_sessions()
+        cases = make_cases()
+        tr, te = split_frozen_cases(cases, sessions)
+        report("frozen sessions", cases, tr, te, test_sessions=sessions)
+    except (OSError, UnicodeError, ValueError) as exc:
+        print(f"BLOCKED: {exc}. No score produced. claim={CLAIM}", file=sys.stderr)
+        return 1
     users = leaked_groups(tr, te, key="user_id")
     print(f"\nLimitation: session split still shares {len(users)} user(s) "
           f"across splits. C1 rules out KNOWN overlap only;")
     print("it cannot certify independence from dependencies we did not model.")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
