@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Getai unit mismatch guide</title>
+<meta name="claude:search" content="An interactive explainer that translates a unit-mismatch bug into a shopping assistant's price checks, then into Spotify and Netflix examples. Pick a pricing bug and a receipt shows the wrong totals while a test board shows which tests catch it. White receipt on a yellow field, black text, red marks for wrong numbers. A field guide to reference oracles, relative tests and mutation testing.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Inter:wght@400;600&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday learning, read in glare: black on white, never a dark ground
+   IDEA a till receipt from Getai Arranger's price check, stamped by the tests that audit it
+   PICTURE the live receipt beside a test board; pick a bug and see wrong totals and which tests catch them
+   COLOUR white ground, near-black ink, highlighter yellow #ffe14d field, receipt red #c8102e for wrong or missed
+   TYPE Archivo 800 display, Inter text, IBM Plex Mono only on the receipt
+   LAYOUT title and lede across the top; bench on yellow full width (receipt left, board right); then map, cases, practices, sources */
+:root{color-scheme:light;--bg:#ffffff;--ink:#121212;--mute:#4b4b4b;--line:#d9d9d9;--hi:#ffe14d;--red:#c8102e;--paper:#ffffff;--soft:#f4f4f2}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:64px;background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Archivo,Inter,sans-serif;font-weight:800;letter-spacing:-.02em;line-height:1.06;text-wrap:balance;margin:0 0 .45em}
+h1{font-size:clamp(32px,5vw,52px);max-width:22ch}
+h2{font-size:clamp(25px,3.2vw,34px)}
+h3{font-size:19px;font-weight:600;margin-top:1.2em}
+p{margin:0 0 1em;max-width:70ch}
+a{color:var(--ink);text-underline-offset:3px}
+code{font:15px "IBM Plex Mono",monospace;background:var(--soft);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+.band{padding:clamp(28px,4vw,60px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.lede{font-size:18.5px;max-width:64ch}
+.note{font-size:14px;color:var(--mute)}
+nav.scroll{display:flex;gap:20px;overflow-x:auto;padding:12px max(5vw,16px);border-block:1px solid var(--line);font-size:15px;white-space:nowrap;background:var(--bg)}
+nav.scroll a{flex:none}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;z-index:3}}
+.yellow{background:var(--hi)}
+.bugs{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 18px}
+button{font:600 15.5px Inter,sans-serif;min-height:44px;padding:8px 15px;border:2px solid var(--ink);background:#fff;color:var(--ink);border-radius:8px;cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:#fff}
+button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.bench{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(18px,3vw,36px);align-items:stretch}
+.receipt{background:var(--paper);font:15px/1.5 "IBM Plex Mono",monospace;padding:20px 20px 26px;border:2px solid var(--ink);border-radius:4px;position:relative}
+.receipt h3{font:600 15px "IBM Plex Mono",monospace;margin:0 0 4px;letter-spacing:0}
+.receipt .ask{margin:0 0 12px;font-family:Inter,sans-serif;font-size:16px}
+.rrow{display:grid;grid-template-columns:2ch minmax(0,1fr) auto;gap:8px;padding:5px 0;border-bottom:1px dotted #bbb}
+.rrow b{font-weight:600}
+.cut{border-top:2px dashed var(--ink);margin:16px -20px 14px}
+.amt{white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}
+.wrong{color:var(--red);font-weight:600}
+.fix{display:block;font-size:13px;color:var(--mute);font-weight:400}
+.line{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:3px 0}
+.line.tot{border-top:2px solid var(--ink);margin-top:6px;padding-top:7px;font-weight:600;font-size:16px}
+.board{background:#fff;border:2px solid var(--ink);border-radius:10px;padding:16px 18px;display:flex;flex-direction:column}
+.test{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;padding:11px 0;border-bottom:1px solid var(--line)}
+.test:last-of-type{border-bottom:0}
+.test .tag{font-size:13.5px;color:var(--mute)}
+.test .eg{font-size:14.5px;font-variant-numeric:tabular-nums}
+.stamp{grid-row:1/span 3;grid-column:2;align-self:center;font:800 14px Archivo,sans-serif;padding:6px 10px;border-radius:6px;border:2px solid var(--ink);white-space:nowrap;transform:rotate(-3deg)}
+.stamp.caught{background:var(--ink);color:#fff}
+.stamp.missed{border-color:var(--red);color:var(--red)}
+.stamp.pass{color:var(--ink)}
+.verdict{margin-top:auto;padding-top:14px;border-top:2px solid var(--ink)}
+.verdict .big{font:800 clamp(22px,2.6vw,28px)/1.15 Archivo,sans-serif;margin:0 0 6px}
+.verdict p{margin:0;font-size:15.5px}
+.scrollx{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:10px 12px;border-bottom:1px solid var(--line)}
+th{border-bottom:2px solid var(--ink);font-family:Archivo,sans-serif;font-weight:600}
+td:first-child{font-weight:600}
+.mx td,.mx th{text-align:center;padding:8px 6px;font-size:14px}
+.mx td:first-child,.mx th:first-child{text-align:left}
+.mx .c{font-weight:600}.mx .m{color:var(--red);font-weight:600}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,3vw,44px);align-items:start}
+.case{border-top:3px solid var(--ink);padding-top:14px}
+.bars{display:grid;gap:12px;margin:8px 0 14px}
+.bar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:end}
+.bar span{font-size:14.5px}
+.bar .track{grid-column:1/-1;height:16px;background:var(--soft);border-radius:3px;overflow:hidden}
+.bar .fill{height:100%;background:var(--ink);min-width:3px}
+.bar .fill.red{background:var(--red)}
+.bar b{white-space:nowrap;font-variant-numeric:tabular-nums}
+.key{background:var(--hi);padding:12px 14px;border-radius:8px;max-width:70ch;margin:0 0 1em}
+ol.prac{padding-left:1.3em;max-width:78ch}ol.prac li{margin-bottom:.6em}
+ol.src{font-size:15px;padding-left:1.3em}ol.src li{margin-bottom:.5em;overflow-wrap:anywhere}
+.hd{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:end}
+.facts{border-top:3px solid var(--ink)}
+.fact{display:grid;grid-template-columns:5.2ch minmax(0,1fr);gap:14px;align-items:baseline;padding:10px 0;border-bottom:1px solid var(--line)}
+.fact b{font:800 clamp(28px,3.4vw,38px)/1 Archivo,sans-serif;white-space:nowrap}
+.fact b.r{color:var(--red)}
+.fact span{font-size:15px}
+@media(max-width:820px){.bench,.two,.hd{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13.5px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7.2em}.stack td::before{content:attr(data-l);float:inline-start;width:6.8em;margin-inline-start:-7.2em;font-weight:600}.stack td:empty{display:none}.test{grid-template-columns:minmax(0,1fr)}.stamp{grid-row:auto;grid-column:1;justify-self:start}}
+@media(prefers-reduced-motion:no-preference){.stamp{transition:transform .25s ease}.stamp.caught{transform:rotate(-6deg) scale(1.04)}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band"><div class="wrap hd"><div>
+<h1>Getai can rank prices right and still quote the wrong total</h1>
+<p class="lede">Challenge 11's bug was a well-formed 200 response carrying a number in the wrong unit. Here is the same failure in Getai Arranger's price check, then in Spotify and Netflix. Pick a bug: the receipt shows what a shopper would see, and the board shows which tests notice.</p>
+</div>
+<div class="facts" aria-label="The hidden factor in each case">
+<div class="fact"><b class="r">×3600</b><span>Challenge 11: seconds used as hours</span></div>
+<div class="fact"><b class="r">×0.92</b><span>Getai: GST left out: every price lacks its 9% GST, about 8% low</span></div>
+<div class="fact"><b class="r">×8</b><span>Netflix carbon: megabits read as megabytes</span></div>
+</div>
+</div></header>
+<nav class="scroll" aria-label="Sections"><a href="#bench">Test bench</a><a href="#map">Concept map</a><a href="#netflix-carbon">Netflix's 8× error</a><a href="#views">Hours vs views</a><a href="#spotify">Spotify</a><a href="#per-decision">Per decision</a><a href="#practices">Practices</a><a href="#sources">Sources</a></nav>
+
+<section id="bench" class="band yellow"><div class="wrap">
+<div class="bugs" role="group" aria-label="Choose a bug" id="bugs"></div>
+<div class="bench">
+<div class="receipt" aria-live="polite">
+<h3>Getai Arranger · compare_price</h3>
+<p class="ask">“Is the kettle cheaper elsewhere?” 1 kettle, cheapest first:</p>
+<div id="rank"></div>
+<div class="cut" aria-hidden="true"></div>
+<h3>Basket: 3 kettles at Retailer B</h3>
+<div id="basket"></div>
+</div>
+<div class="board">
+<div id="tests"></div>
+<div class="verdict"><p class="big" id="vbig"></p><p id="vwhy"></p></div>
+</div>
+</div>
+<p class="note" style="margin-top:14px">Sample retailers and prices. GST is Singapore's 9% rate (in force since 1 January 2024). Retailer C's feed already includes GST. Delivery fees are final prices.</p>
+<h3>Traceability matrix: every bug against every test</h3>
+<div class="scrollx"><table class="mx" id="matrix"></table></div>
+<p class="note">No single test catches every bug, and the one-kettle oracle catches nothing the three-kettle oracle misses. That is check.py's 1 kW × 1 h case again: a quantity of 1, like a power of 1 kW, can't show whether an input is used at all.</p>
+</div></section>
+
+<section id="map" class="band"><div class="wrap">
+<h2>Each idea in Challenge 11 has a Getai twin</h2>
+<p>Getai first, because it is the system you are building. Spotify and Netflix follow where they show the idea more sharply. Rows marked “real” cite a source below; “imagine” rows are worked examples, not claims about how those companies' code works.</p>
+<div class="scrollx"><table class="stack">
+<thead><tr><th>Challenge 11</th><th>Getai Arranger</th><th>Spotify</th><th>Netflix</th></tr></thead>
+<tbody id="maprows"></tbody>
+</table></div>
+</div></section>
+
+<section id="netflix-carbon" class="band" style="background:var(--soft)"><div class="wrap two">
+<div>
+<h2>The real twin: a streaming carbon figure 8× too high</h2>
+<p>In 2019 a widely shared figure said 30 minutes of Netflix emitted 1.6 kg CO₂. The estimate assumed a 3 Mbps video stream. Somewhere in the calculation that became 3 MB/s, megabytes instead of megabits. A byte is 8 bits, so every downstream number was 8× too high. The Shift Project corrected it in June 2020, to 0.2 kg per half hour.</p>
+<p>It is Challenge 11's bug almost exactly: an energy-to-carbon chain, a unit slip at one boundary, and an output nobody had the intuition to doubt.</p>
+<p class="key"><b>The part the fix didn't settle.</b> The IEA's revised central estimate is 36 g CO₂ for an hour of streaming in 2019, or 18 g per half hour. That is still about 11× below the corrected 0.2 kg. The two sides disagree on scope and on data-centre and network energy. Fixing the unit proved the arithmetic, not the assumptions. Our handoff said the same: power, PUE and grid intensity stay unverified.</p>
+</div>
+<div class="case">
+<h3>CO₂ for 30 minutes of streaming</h3>
+<div class="bars" id="cbars"></div>
+<p class="note">Converting 36 g per hour into 18 g per half hour is itself a unit step. Do it in the open, as here.</p>
+</div>
+</div></section>
+
+<section id="views" class="band"><div class="wrap two">
+<div>
+<h2>A constant factor hides; a per-item factor reorders</h2>
+<p>Getai's “GST left out” bug multiplies every price by the same amount, so the ranking survives. A divisor that differs per item does not. Since June 2023 Netflix ranks its Top 10 by <b>views</b>, which are hours viewed divided by runtime, instead of by hours. Long titles fall and short ones rise.</p>
+<p>In Netflix's report for the second half of 2023, <i>One Piece</i> season 1 had nearly twice the hours of <i>Leave the World Behind</i> but fewer than two-thirds of its views. Netflix lists TV and films separately; they sit side by side here only to show the unit change.</p>
+<p>The quotient also works as a hand check, like 1 kW × 1 h. 286.3 M hours ÷ 121 M views is about 2.4 hours, a feature film's length. If it had come out at 0.04 or 140, one of the units would be wrong.</p>
+</div>
+<div class="case"><div id="vbars"></div></div>
+</div></section>
+
+<section id="spotify" class="band" style="background:var(--soft)"><div class="wrap">
+<h2>Spotify: milliseconds, a 30-second rule and a type that drifted</h2>
+<div class="two">
+<div class="case">
+<h3>The unit is in the name, so keep it there</h3>
+<p>Spotify's Web API returns track length as <code>duration_ms</code>, and Spotify counts a stream once a song plays for at least 30 seconds (real). <b>Imagine</b> a counter that compares <code>played_ms &gt;= 30</code>. A 20-second play is 20,000 ms, so it counts as a stream, and play counts inflate.</p>
+<p>Now picture its tests using only full plays of 3-minute songs. Every play clears 30 seconds in any unit, so the threshold never decides anything, just as a 1 kW input never shows whether power is used. A play of 29 seconds and one of 31 seconds is the reference pair that pins the unit.</p>
+<p><b>Getai twin:</b> carriers send timestamps in epoch seconds or milliseconds. Store <code>shipped_at_ms</code>, not <code>shipped_at</code>.</p>
+</div>
+<div class="case">
+<h3>Strict on meaning, tolerant of harmless form</h3>
+<p>In early 2024, developers on Spotify's forum reported that <code>duration_ms</code> was arriving as a float although it was documented as an integer (real). A client checking <code>type(v) is int</code> would have rejected every track.</p>
+<p>Challenge 11's handler accepts int or float but rejects <code>True</code>, <code>"3600"</code> and NaN. That is the balance to aim for: refuse what changes meaning, accept what doesn't.</p>
+<p><b>Getai twin:</b> refuse <code>"quantity": true</code>, which Python would quietly count as 1. Refuse an unexpected <code>"currency": "USD"</code> field too, rather than ignore it and price in SGD.</p>
+<p>Spotify for Artists records stats in UTC (real). For Getai: an order placed at 07:00 on 10 December in Singapore is 23:00 on 9 December in UTC. “Next-day delivery” worked out in UTC then promises the 10th, which is already today.</p>
+</div>
+</div>
+</div></section>
+
+<section id="per-decision" class="band"><div class="wrap two">
+<div>
+<h2>Measure carbon per decision, not per run</h2>
+<p>The challenge warns that comparing real workflows needs consistent system boundaries and counts of successful outcomes. Suppose Arranger v2 is twice as heavy per recommendation run. If shoppers reach a decision in one run instead of three, every decision costs a third less energy.</p>
+<p>A per-run test would call v2 the worse release. Getai's milestone, 200 people completing the recommendation-to-decision journey, supplies the denominator that answers the real question. Netflix made the same move when it switched from hours to views.</p>
+<p class="note">Sample figures: 0.8 Wh per v1 run, 1.6 Wh per v2 run.</p>
+</div>
+<div class="case"><div class="bars" id="dbars"></div></div>
+</div></section>
+
+<section id="practices" class="band yellow"><div class="wrap">
+<h2>Nine habits for Getai builds</h2>
+<ol class="prac">
+<li><b>Put the unit in the field name:</b> <code>price_cents</code>, <code>tax_included</code>, <code>duration_ms</code>, <code>energy_kwh</code>. Most of these bugs start at the boundary where a unit was assumed and never written down.</li>
+<li><b>Keep one hand-worked golden case for every number a shopper acts on,</b> such as 3 kettles at B with free delivery = $150.42. Work it from the rule (GST, quantity, delivery), never from the code's own output.</li>
+<li><b>Give golden cases no identity inputs.</b> Use a quantity other than 1, a voucher other than $0, a tax rate other than 0, and free delivery at least once.</li>
+<li><b>Pair relative tests with absolute ones.</b> The ranking test alone caught “GST added twice”, and only the absolute totals caught “GST left out”. You need both kinds.</li>
+<li><b>Reject, don't guess.</b> Booleans, strings, NaN and unknown fields return 400, because a field you ignore may be the one that changes the meaning.</li>
+<li><b>Treat zero as data.</b> Write <code>fee ?? 5.00</code>, never <code>fee || 5.00</code>. Free delivery, a $0 voucher line and zero grid intensity are all real values.</li>
+<li><b>Never change the caller's basket.</b> If the price check converts it in place to pre-GST prices, checkout shows those prices.</li>
+<li><b>Break it on purpose.</b> Run <code>traceability.py</code>-style mutants. Netflix applies the same idea to servers: Chaos Monkey shuts down production instances to prove the service copes.</li>
+<li><b>Let the model read intent and the code do the arithmetic; the shopper decides.</b> Commit the failing case before the fix, and keep it as a regression fixture.</li>
+</ol>
+</div></section>
+
+<section id="sources" class="band"><div class="wrap">
+<h2>Sources</h2>
+<ol class="src">
+<li>Lannelongue, Grealey and Inouye (2021), <a href="https://onlinelibrary.wiley.com/doi/10.1002/advs.202100707">Green Algorithms: Quantifying the Carbon Footprint of Computation</a>, Advanced Science.</li>
+<li>Kamiya, IEA, <a href="https://www.iea.org/commentaries/the-carbon-footprint-of-streaming-video-fact-checking-the-headlines">The carbon footprint of streaming video: fact-checking the headlines</a> (36 g CO₂ per hour, revised from 82 g).</li>
+<li>Carbon Brief, <a href="https://www.carbonbrief.org/factcheck-what-is-the-carbon-footprint-of-streaming-video-on-netflix/">Factcheck: What is the carbon footprint of streaming video on Netflix?</a> (bit/byte error, 1.6 kg revised to 0.2 kg).</li>
+<li>The Shift Project, <a href="https://theshiftproject.org/app/uploads/2025/04/2020-06_Did-TSP-overestimate-the-carbon-footprint-of-online-video_EN.pdf">Did The Shift Project really overestimate the carbon footprint of online video?</a> (June 2020).</li>
+<li>Netflix, <a href="https://about.netflix.com/en/news/new-top-10-on-netflix">New Top 10 on Netflix</a> and <a href="https://about.netflix.com/en/news/what-we-watched-the-second-half-of-2023">What We Watched, second half of 2023</a>.</li>
+<li>Spotify, <a href="https://developer.spotify.com/documentation/web-api/reference/get-track">Web API: Get Track</a> (<code>duration_ms</code>), <a href="https://support.spotify.com/us/artists/article/how-we-count-streams/">How your streams are counted</a>, and the <a href="https://community.spotify.com/t5/Spotify-for-Developers/duration-ms-suddenly-returning-float-instead-of-int/m-p/5911447">developer forum thread</a> on float values.</li>
+<li>Netflix, <a href="https://github.com/Netflix/chaosmonkey">Chaos Monkey</a> on GitHub.</li>
+<li>This repo: <code>carbon_api.py</code>, <code>test_carbon_api.py</code>, <code>traceability.py</code> and <code>challenge_11_notes.md</code>.</li>
+</ol>
+</div></section>
+
+<script>
+{
+const FEEDS=[
+  {id:'A',name:'Retailer A',price:4500,incl:false,fee:300},
+  {id:'B',name:'Retailer B',price:4600,incl:false,fee:0},
+  {id:'C',name:'Retailer C',price:4796,incl:true,fee:150}
+];
+const byId=id=>FEEDS.find(f=>f.id===id);
+const BUGS=[
+  {id:'none',label:'No bug',big:'All four tests pass',why:'This is the correct handler. Every bug below is one deliberate change to it.'},
+  {id:'nogst',label:'GST left out',kind:'Constant factor',why:'Every goods price lacks its 9% GST (about 8% low), a constant factor like Challenge 11’s ×3600. Rankings and doubling still look right, so only the hand-worked totals notice.'},
+  {id:'double',label:'GST added twice',kind:'Mixed units',why:'Retailer C’s feed already includes GST and gets taxed again. The error lands on one retailer only, so the ranking test is the one that sees it.'},
+  {id:'qty',label:'Quantity ignored',kind:'Dropped input',why:'Like the 1 kW reference case: with a quantity of 1 the bug changes nothing, so the one-kettle oracle passes. Three kettles expose it.'},
+  {id:'zero',label:'Free delivery read as missing',kind:'Lost zero',why:'fee || 5.00 treats $0 as “no value” and charges the default. Retailer B loses its free delivery and drops to last.'}
+];
+const money=c=>'$'+(c/100).toFixed(2);
+function quote(f,qty,bug){
+  const n=bug==='qty'?1:qty;
+  const net=f.incl&&bug!=='double'?Math.round(f.price*100/109):f.price;
+  const items=net*n;
+  const gst=bug==='nogst'?0:Math.round(items*9/100);
+  const fee=bug==='zero'?(f.fee||500):f.fee;
+  return {n,net,items,gst,fee,total:items+gst+fee};
+}
+const goods=(f,q,b)=>{const x=quote(f,q,b);return x.items+x.gst};
+const ranked=b=>FEEDS.map(f=>({f,q:quote(f,1,b)})).sort((x,y)=>x.q.total-y.q.total);
+const order=b=>ranked(b).map(x=>x.f.id).join(', ');
+const A=byId('A'),B=byId('B');
+const TESTS=[
+  {name:'Cheapest retailer listed first',tag:'Relative: checks order only',exp:()=>'C, B, A',got:b=>order(b),ok:b=>order(b)==='C, B, A'},
+  {name:'Two kettles cost twice one',tag:'Relative: expectation comes from the code’s own answer',exp:b=>'2 × '+money(goods(A,1,b))+' = '+money(2*goods(A,1,b)),got:b=>money(goods(A,2,b)),ok:b=>goods(A,2,b)===2*goods(A,1,b)},
+  {name:'1 kettle at A costs $52.05',tag:'Absolute, but quantity 1 and paid delivery',exp:()=>'$52.05',got:b=>money(quote(A,1,b).total),ok:b=>quote(A,1,b).total===5205},
+  {name:'3 kettles at B, free delivery, cost $150.42',tag:'Absolute, no identity inputs',exp:()=>'$150.42',got:b=>money(quote(B,3,b).total),ok:b=>quote(B,3,b).total===15042}
+];
+let cur='nogst';
+const cell=(v,right)=>v===right?`<span class="amt">${money(v)}</span>`:`<span class="amt wrong">${money(v)}<span class="fix">should be ${money(right)}</span></span>`;
+function render(){
+  document.querySelectorAll('#bugs button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.id===cur)));
+  const bug=BUGS.find(x=>x.id===cur);
+  document.getElementById('rank').innerHTML=ranked(cur).map((r,i)=>`<div class="rrow"><b>${i+1}</b><span>${r.f.name}${r.f.fee===0?' · free delivery':''}</span>${cell(r.q.total,quote(r.f,1,'none').total)}</div>`).join('')+(order(cur)!=='C, B, A'?`<p class="wrong" style="margin:8px 0 0;font-size:14px">Order is wrong: should be C, B, A</p>`:'');
+  const q=quote(B,3,cur),t=quote(B,3,'none');
+  document.getElementById('basket').innerHTML=
+    `<div class="line"><span>${q.n} × ${money(q.net)}</span>${cell(q.items,t.items)}</div>`+
+    `<div class="line"><span>GST 9%</span>${cell(q.gst,t.gst)}</div>`+
+    `<div class="line"><span>Delivery</span>${cell(q.fee,t.fee)}</div>`+
+    `<div class="line tot"><span>Total</span>${cell(q.total,t.total)}</div>`;
+  let caught=0;
+  document.getElementById('tests').innerHTML=TESTS.map(t=>{
+    const ok=t.ok(cur);if(!ok)caught++;
+    const st=cur==='none'?'<span class="stamp pass">Passes</span>':ok?'<span class="stamp missed">Missed</span>':'<span class="stamp caught">Caught</span>';
+    return `<div class="test"><b>${t.name}</b>${st}<span class="tag">${t.tag}</span><span class="eg">Expects ${t.exp(cur)} · gets ${t.got(cur)}</span></div>`;
+  }).join('');
+  document.getElementById('vbig').textContent=cur==='none'?bug.big:`${bug.kind}: caught by ${caught} of 4 tests`;
+  document.getElementById('vwhy').textContent=bug.why;
+}
+document.getElementById('bugs').innerHTML=BUGS.map(b=>`<button type="button" data-id="${b.id}" aria-pressed="false">${b.label}</button>`).join('');
+document.getElementById('bugs').addEventListener('click',e=>{const b=e.target.closest('button');if(b){cur=b.dataset.id;render();}});
+document.getElementById('matrix').innerHTML='<thead><tr><th>Bug</th><th>Ranking</th><th>Doubling</th><th>1 kettle</th><th>3 kettles</th></tr></thead><tbody>'+
+  BUGS.filter(b=>b.id!=='none').map(b=>`<tr><td>${b.label}</td>${TESTS.map(t=>t.ok(b.id)?'<td class="m">missed</td>':'<td class="c">caught</td>').join('')}</tr>`).join('')+'</tbody>';
+render();
+
+const MAP=[
+  ['A valid 200 with the wrong number','Retailer C’s feed already includes GST; the code adds it again, so C looks dearer than it is.','Imagine: duration_ms read as seconds makes a 3-minute track last 50 hours.','Real: 3 Mbps read as 3 MB/s made a streaming carbon figure 8× too high.'],
+  ['A hand-worked reference case','3 kettles at B with free delivery = 3 × $46.00 × 1.09 = $150.42.','A 3:00 track is 180,000 ms; a 29 s and a 31 s play pin the 30-second rule.','286.3 M hours ÷ 121 M views ≈ 2.4 h, a film’s length.'],
+  ['Relative tests can’t see a constant factor','“Cheapest first” and “two cost twice one” pass with GST missing everywhere.','Imagine: top artists by minutes keep their order even if the minutes are really seconds.','Views divide by runtime, which differs per title, so the ranking changes.'],
+  ['Identity inputs hide a dropped field','A quantity of 1 and a $0 voucher hide “quantity ignored” and “voucher ignored”.','Imagine: tests that play only full songs never exercise the 30-second threshold.','Imagine: a test title with a 1-hour runtime makes hours equal views, so a missing ÷ runtime passes.'],
+  ['Reject bools, strings, NaN and extra fields','"quantity": true counts as 1 item; an ignored "currency": "USD" is priced as SGD.','Real: duration_ms arrived as a float; accept int and float, refuse bool and text.',''],
+  ['Keep legitimate zeros','fee || 5.00 turns free delivery into a $5.00 charge.','',''],
+  ['Leave the request unchanged','The price check converts the basket to pre-GST prices in place; checkout then shows them.','',''],
+  ['Reject non-finite results','Average rating with 0 reviews is 0/0 = NaN in JavaScript, and NaN leaves a sorted list in arbitrary order.','',''],
+  ['Break code on purpose (traceability)','The bench above: one mutant per pricing rule, and a check that some test notices.','','Real: Chaos Monkey shuts down production servers to prove the service copes.'],
+  ['Measure per outcome','Carbon per completed recommendation-to-decision journey, not per run.','','Real: Top 10 ranks by views (hours ÷ runtime) rather than raw hours.'],
+  ['The fix proves arithmetic, not assumptions','Correct kWh still rests on an assumed GPU power and grid intensity.','','Real: after the 8× fix the estimates were still about 11× apart.']
+];
+document.getElementById('maprows').innerHTML=MAP.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('');
+
+const bars=(id,rows,max,unit)=>{document.getElementById(id).innerHTML=rows.map(r=>`<div class="bar"><span>${r[0]}</span><b>${r[1].toLocaleString('en-SG')} ${unit}</b><div class="track"><div class="fill${r[2]?' red':''}" style="width:${(r[1]/max*100).toFixed(2)}%"></div></div></div>`).join('')};
+bars('cbars',[['Shared figure, 2019',1600,true],['After the bit/byte fix, June 2020',200],['IEA central estimate for 2019',18]],1600,'g');
+bars('dbars',[['Energy per run, v1',0.8],['Energy per run, v2',1.6,true],['Per decision, v1: 3 runs',2.4,true],['Per decision, v2: 1 run',1.6]],2.4,'Wh');
+const V=[['One Piece S1',541.9,71.6],['Leave the World Behind',286.3,121]];
+document.getElementById('vbars').innerHTML='<h3 style="margin-top:0">Ranked by hours viewed</h3><div class="bars" id="vh"></div><h3>Ranked by views (hours ÷ runtime)</h3><div class="bars" id="vv"></div><p class="note">Implied runtime: '+V.map(v=>v[0]+' '+(v[1]/v[2]).toFixed(1)+' h').join(' · ')+'</p>';
+bars('vh',V.map(v=>[v[0],v[1]]),541.9,'M h');
+bars('vv',V.slice().sort((a,b)=>b[2]-a[2]).map(v=>[v[0],v[2]]),121,'M views');
+}
+</script>
+</body>
+</html>
