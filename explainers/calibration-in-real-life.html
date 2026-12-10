@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calibration in real life</title>
+<meta name="claude:search" content="An interactive explainer of expected calibration error using a booking assistant and music and streaming recommender examples. Pick a scenario to see each prediction placed on a confidence axis, the per-bin gap between stated confidence and actual accuracy, and how pooling all rows hides errors. Light, high-contrast learning page with a mapping table and self-check questions.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday learning: clear, plain, glare-friendly (fixed light palette by user preference)
+   IDEA a sports-federation style scorecard: a coloured band with the finding, then the instrument
+   PICTURE one confidence axis 0 to 1 split into two bins; each prediction is a dot; lanes below show "says" vs "got" per bin and pooled
+   COLOUR white ground, ink #10223a, sky #4fb3e8 band, orange #e8620a for gaps, blue #1d6fb8 for stated confidence
+   TYPE Outfit 600 display + Inter text
+   LAYOUT band (title, finding, chips, two readouts) / full-width figure / rows table beside lesson / mapping table / self-check; phones stack */
+:root{color-scheme:light;--bg:#ffffff;--ink:#10223a;--mute:#4a5a70;--sky:#4fb3e8;--skyp:#e6f4fc;--line:#c9d6e2;--gap:#e8620a;--says:#1d6fb8;--ok:#10223a;--panel:#f3f8fc}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:24px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Outfit,Inter,sans-serif;font-weight:600;letter-spacing:-.02em;line-height:1.08;text-wrap:balance;margin:0}
+h1{font-size:clamp(32px,5vw,48px)}
+h2{font-size:clamp(24px,3vw,30px);margin-bottom:12px}
+h3{font-size:19px;margin-bottom:6px}
+p{margin:0 0 12px;max-width:68ch}
+.band{padding-block:clamp(24px,4vw,52px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.top{background:var(--sky);color:var(--ink)}
+.top p{font-size:17px}
+.head{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:24px;align-items:end}
+.nums{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.num{background:#fff;border-radius:10px;padding:14px 16px}
+.num b{display:block;font:700 clamp(34px,5vw,48px)/1 Outfit,sans-serif;font-variant-numeric:tabular-nums}
+.num span{font-size:14px;color:var(--mute)}
+.num.bad b{color:var(--gap)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+.chips button{font:500 15px Inter,sans-serif;min-height:44px;padding:8px 14px;border-radius:999px;border:2px solid var(--ink);background:#fff;color:var(--ink);cursor:pointer}
+.chips button[aria-pressed=true]{background:var(--ink);color:#fff}
+.chips button:focus-visible,summary:focus-visible{outline:3px solid var(--gap);outline-offset:2px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 20px;font-size:14px;color:var(--mute);margin-bottom:8px}
+.legend i{display:inline-block;width:12px;height:12px;margin-right:6px;vertical-align:-1px}
+.fig{position:relative;min-height:340px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font:14px Inter,sans-serif;fill:var(--ink);paint-order:stroke;stroke:#fff;stroke-width:4px}
+.sum{font-variant-numeric:tabular-nums;background:var(--panel);border-radius:8px;padding:12px 14px;margin-top:10px;font-size:15px}
+.sum div{overflow-wrap:anywhere}
+.two{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:32px;align-items:start}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;font-size:14px;color:var(--mute)}
+td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.yes{font-weight:600}.no{font-weight:600;color:var(--gap)}
+.lesson{background:var(--panel);border-radius:10px;padding:18px 20px}
+.lesson h3{margin-top:14px}.lesson h3:first-child{margin-top:0}
+.screen{background:#fff;border:2px solid var(--ink);border-radius:12px;padding:12px 14px;margin:8px 0 4px;font-size:15px}
+.screen .badge{display:inline-block;background:var(--ink);color:#fff;border-radius:6px;padding:1px 8px;font-size:13px;margin-left:6px;white-space:nowrap}
+.scroll{overflow-x:auto}
+.map td:first-child{font-weight:600;width:20%}
+details{border-top:1px solid var(--line);padding:12px 0}
+summary{cursor:pointer;font-weight:600;min-height:28px}
+details p{margin-top:8px}
+.note{font-size:14px;color:var(--mute)}
+@media(max-width:860px){.head,.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;text-align:right}.stack td::before{content:attr(data-l);color:var(--mute);text-align:left}}
+</style>
+</head>
+<body>
+<header class="band top"><div class="wrap">
+  <div class="head">
+    <div>
+      <h1>A calibration score of 0.0 can hide errors in both directions</h1>
+      <p style="margin-top:14px">Challenge 22's starter averaged every row before comparing. A cautious answer and a reckless answer then cancel out. Pick a scenario to see the gap per bin, which is what a person acting on one recommendation actually lives with.</p>
+    </div>
+    <div class="nums" aria-live="polite">
+      <div class="num"><b id="pooled">0.00</b><span>Starter score (all rows pooled)</span></div>
+      <div class="num bad"><b id="binned">0.90</b><span>ece-2bin-v1 (gap per bin)</span></div>
+    </div>
+  </div>
+  <div class="chips" id="chips" role="group" aria-label="Scenario"></div>
+</div></header>
+
+<main>
+<section class="band"><div class="wrap">
+  <div class="legend">
+    <span><i style="background:var(--ok);border-radius:50%"></i>prediction turned out correct</span>
+    <span><i style="border:2px solid var(--gap);border-radius:50%"></i>prediction turned out wrong</span>
+    <span><i style="background:var(--says);transform:rotate(45deg) scale(.8)"></i>says: average stated confidence</span>
+    <span><i style="background:var(--ok);border-radius:50%"></i>got: actual accuracy</span>
+    <span><i style="background:var(--gap);height:4px;vertical-align:3px"></i>gap</span>
+  </div>
+  <div class="fig" id="fig"><svg id="svg" role="img" aria-label="Predictions placed on a confidence axis with per-bin gaps"></svg></div>
+  <div class="sum" id="sum"></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap two">
+  <div>
+    <h2 id="rowsTitle">The rows</h2>
+    <div class="scroll"><table class="stack" id="rows"><thead><tr><th>Situation and recommendation</th><th>Confidence</th><th>Correct?</th><th>Bin</th></tr></thead><tbody></tbody></table></div>
+  </div>
+  <div class="lesson" id="lesson"></div>
+</div></section>
+
+<section class="band" style="background:var(--skyp)"><div class="wrap">
+  <h2>Each challenge step is an everyday engineering habit</h2>
+  <p>The drill was tiny, but every step maps to something a team does before trusting a number on a dashboard.</p>
+  <div class="scroll"><table class="map stack">
+    <thead><tr><th>Challenge step</th><th>In Getai Arranger</th><th>On a large recommender team</th></tr></thead>
+    <tbody>
+      <tr><td data-l="Step">Freeze ece-2bin-v1 before editing</td><td data-l="Getai">The metric's definition lives in the repo under a version name. Changing the bins makes v2, run beside v1, never a silent swap.</td><td data-l="Large team">Metric definitions are versioned in the experimentation platform, and each dashboard says which version it shows.</td></tr>
+      <tr><td data-l="Step">Expected values worked out by hand</td><td data-l="Getai">Someone works out the fixtures' score on paper (0.9) before the code is trusted to produce it.</td><td data-l="Large team">Golden datasets with expected outputs, reviewed by someone who did not write the metric code.</td></tr>
+      <tr><td data-l="Step">Reject bad rows, never drop one</td><td data-l="Getai">A row where the calendar lookup failed is still a row. Dropping it deletes exactly the cases the arranger gets wrong, and the score improves for a bad reason.</td><td data-l="Large team">Logs with missing fields that are quietly filtered out bias every downstream chart toward the easy cases.</td></tr>
+      <tr><td data-l="Step">Reordering must not change the score</td><td data-l="Getai">The score cannot depend on which recommendation was logged first.</td><td data-l="Large team">A metric computed across many machines in parallel must match the single-machine result.</td></tr>
+      <tr><td data-l="Step">Your own counterexample</td><td data-l="Getai">The public suite only caught the bug on 2 of 8 cases. CX-A and CX-B were added so the next bug is caught too.</td><td data-l="Large team">Mutation testing: plant the known bug on purpose and confirm the tests fail.</td></tr>
+      <tr><td data-l="Step">Suppress the report on mismatch</td><td data-l="Getai">Show "confidence check unavailable" rather than a wrong number. No stored state to roll back.</td><td data-l="Large team">A kill switch hides a broken metric. Showing nothing beats showing a wrong number someone will act on.</td></tr>
+      <tr><td data-l="Step">Release or hold</td><td data-l="Getai">Release the evaluator for the exercise; hold any trust in the arranger's confidence badge.</td><td data-l="Large team">Launch review separates "the measurement is right" from "the model is good". They are two different sign-offs.</td></tr>
+    </tbody>
+  </table></div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2>Check yourself</h2>
+  <details><summary>A teammate says "ECE is 0.02, ship it." What do you ask first?</summary><p>Which rubric version, how many rows, whether the gap is taken per bin, whether it is split by retrieval status, and whether the code was checked against cases worked out by hand. A low number answers none of these.</p></details>
+  <details><summary>In the Spotify-like scenario, which score describes the listener's week: 0.05 or 0.60?</summary><p>0.60. A listener hears individual tracks. Hype picks miss far more often than their confidence claims, and deep cuts land more often than theirs. The 0.05 is an average of two failures.</p></details>
+  <details><summary>Why is dropping failed-lookup rows worse than raising an error?</summary><p>The error stops the report and someone looks. The drop deletes the rows the claim is about, and the score gets better while nobody notices. Silent loss is the dangerous failure.</p></details>
+  <details><summary>Why not just use ten bins?</summary><p>With a handful of rows, most of the ten bins would be empty or hold one row, so the score becomes noise. More bins need more data and a side-by-side comparison against v1 under a new version name.</p></details>
+  <p class="note" style="margin-top:18px">All rows are synthetic. The Spotify-like and Netflix-like scenarios only illustrate the mechanism; they make no claim about how those companies build or measure their products. The Getai flow (calendar evidence, then recommendation, then a person accepts, overrides or declines) is taken from the Challenge 22 brief.</p>
+</div></section>
+</main>
+
+<script>
+{
+const T = true, F = false;
+const rep = (n, r) => Array.from({length: n}, () => r);
+const S = [
+  {id:"getai-fixtures", chip:"Getai: the two fixtures",
+   rows:[["Calendar lookup failed; arranger says availability is unknown",.1,T],
+         ["Calendar lookup failed; arranger says the Saturday 7pm slot is free",.9,F]],
+   what:"Pooled, the two rows say 0.50 on average and are right 0.50 of the time, so the starter reports 0.0. Per bin, the cautious answer is 0.9 too timid and the reckless one 0.9 too bold. They cancel only on paper.",
+   screen:'Saturday 7pm: stage and sound are free <span class="badge">90% confident</span>',
+   sees:"The calendar never loaded, but the badge says 90%. The organiser confirms the booking with the stage hire, and the evening is double booked.",
+   practice:"Take the gap within each bin, check the code against hand-worked cases, and hide the score whenever they disagree."},
+  {id:"getai-cxc", chip:"Getai: sure but wrong",
+   rows:[["Calendars clash; arranger says unknown and flags it for a human check",.5,T],
+         ["Two calendars disagree; arranger says unknown",.5,T],
+         ["Organiser calendar missing; arranger says the slot is definitely free",1,F],
+         ["Calendar loaded, slot empty; arranger says free",1,T]],
+   what:"The repaired evaluator correctly reports 0.0, yet every \"100% sure\" answer here is wrong half the time. Both live in the high bin, so the timid 0.5s and the overconfident 1.0s average into a perfect-looking bin.",
+   screen:'Singer is free on the 14th <span class="badge">100% confident</span>',
+   sees:"A person trusts the 100% badge most, and that is exactly where the arranger is least trustworthy.",
+   practice:"Look at accuracy at each confidence level as well as the binned score. Never display \"100%\". Adding bins is a v2 decision that needs more data."},
+  {id:"getai-honest", chip:"Getai: an earned zero",
+   rows:[...rep(4,["Only the venue calendar loaded; arranger guesses the singer is free",.2,F]),
+         ["Only the venue calendar loaded; arranger guesses free, and it was",.2,T],
+         ...rep(4,["Both calendars loaded; arranger says the slot is free",.8,T]),
+         ["Both loaded, but the singer's hold sat in a notes field; arranger says free",.8,F]],
+   what:"This 0.0 is earned: 0.2 answers are right 1 time in 5, and 0.8 answers are right 4 times in 5. Calibration still says how often the arranger is wrong, not how badly.",
+   screen:'Slot is free <span class="badge">80% confident</span>',
+   sees:"An honest 80% still means 1 in 5 of these bookings collides. That miss costs a double booking, while a wrong \"unknown\" only costs a phone call.",
+   practice:"Track the false \"feasible\" rate as its own number, check that the correct/incorrect labels are right, and keep the human's accept, override or decline step."},
+  {id:"spotify", chip:"Spotify-like: tracks you will save",
+   rows:[...rep(3,["Deep cut in a genre you replay; predicted unlikely to be saved, but saved",.2,T]),
+         ["Deep cut in a genre you replay; skipped",.2,F],
+         ["Hyped new artist; saved",.9,T],
+         ...rep(3,["Hyped new artist; predicted very likely to be saved, but skipped",.9,F])],
+   what:"Pooled, the playlist says 0.55 and gets 0.50, a gap of only 0.05. Per bin, deep cuts are 0.55 too timid and hype picks 0.65 too bold. The real score is 0.60.",
+   screen:'This week\'s mix: 6 picks we\'re sure you\'ll love, 2 wildcards',
+   sees:"If confidence decides which tracks make the mix, overconfident hype picks push out the deep cuts the listener actually saves.",
+   practice:"The same fix as Challenge 22: take the gap per bin, and plant the pooling bug on purpose to prove the tests catch it."},
+  {id:"netflix", chip:"Netflix-like: two profiles",
+   rows:[...rep(2,["Adult profile, prestige drama: finished",.9,T,"Adult"]),
+         ...rep(2,["Adult profile, prestige drama: predicted to finish, abandoned in episode 2",.9,F,"Adult"]),
+         ...rep(4,["Kids profile, cartoon: predicted to finish, finished every time",.6,T,"Kids"])],
+   what:"Overall, the high bin says 0.75 and gets 0.75, so the score is 0.0. Split by profile, adults are over-predicted by 0.40 and kids under-predicted by 0.40. Each group's error is hidden by the other's.",
+   screen:'Top pick for you <span class="badge">90% match</span>',
+   sees:"The adult keeps seeing dramas they abandon, while the kids' row undersells what they love. Neither group sees the average.",
+   practice:"Break the score down by the group that matters. For Getai that group is lookup failed versus lookup succeeded, and each slice needs enough rows to mean anything."}
+];
+const $ = id => document.getElementById(id);
+const svg = $("svg"), fig = $("fig");
+const f2 = x => x.toFixed(2);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const binOf = p => p >= .5 ? 1 : 0;
+const stats = rs => { const n = rs.length; if (!n) return null;
+  const says = rs.reduce((a, r) => a + r[1], 0) / n, got = rs.reduce((a, r) => a + (r[2] ? 1 : 0), 0) / n;
+  return {n, says, got, gap: Math.abs(says - got)}; };
+const ece = rs => [0, 1].reduce((t, b) => { const s = stats(rs.filter(r => binOf(r[1]) === b)); return t + (s ? s.n / rs.length * s.gap : 0); }, 0);
+const BIN = ["Low bin [0, 0.5)", "High bin [0.5, 1]"];
+let cur = S[0];
+
+function lanes(sc) {
+  const L = [];
+  [0, 1].forEach(b => { const s = stats(sc.rows.filter(r => binOf(r[1]) === b)); if (s) L.push({name: BIN[b] + ", " + s.n + " row" + (s.n > 1 ? "s" : ""), ...s}); });
+  const groups = [...new Set(sc.rows.map(r => r[3]).filter(Boolean))];
+  groups.forEach(g => [0, 1].forEach(b => { const s = stats(sc.rows.filter(r => r[3] === g && binOf(r[1]) === b)); if (s) L.push({name: g + " only, " + BIN[b].split(" [")[0].toLowerCase(), ...s, group: true}); }));
+  L.push({name: "All rows pooled (the starter's view)", ...stats(sc.rows), pooled: true});
+  return L;
+}
+
+const draw = () => {
+  const W = svg.clientWidth, sc = cur, ls = lanes(sc);
+  const narrow = W < 520, mL = 20, mR = 20, x = p => mL + p * (W - mL - mR);
+  const stackH = 24, maxStack = Math.max(...Object.values(sc.rows.reduce((m, r) => (m[r[1]] = (m[r[1]] || 0) + 1, m), {})));
+  const top = 40, base = top + maxStack * stackH + 8, axisY = base + 6, laneTop = axisY + 56, laneH = 52;
+  const H = laneTop + ls.length * laneH;
+  if (Math.abs(fig.clientHeight - H) > 1) { fig.style.height = H + "px"; }
+  let o = "";
+  o += `<rect x="${x(0)}" y="8" width="${x(.5) - x(0)}" height="${axisY - 8}" fill="var(--skyp)"/>`;
+  o += `<rect x="${x(.5)}" y="8" width="${x(1) - x(.5)}" height="${axisY - 8}" fill="#d3ebf8"/>`;
+  o += `<text x="${x(0) + 8}" y="28">${narrow ? "Low bin" : BIN[0]}</text><text x="${x(1) - 8}" y="28" text-anchor="end">${narrow ? "High bin" : BIN[1]}</text>`;
+  o += `<line x1="${x(0)}" x2="${x(1)}" y1="${axisY}" y2="${axisY}" stroke="var(--ink)" stroke-width="2"/>`;
+  (narrow ? [0, .5, 1] : [0, .25, .5, .75, 1]).forEach(t => { o += `<line x1="${x(t)}" x2="${x(t)}" y1="${axisY}" y2="${axisY + 6}" stroke="var(--ink)"/><text x="${x(t)}" y="${axisY + 24}" text-anchor="${t === 0 ? "start" : t === 1 ? "end" : "middle"}">${t}</text>`; });
+  o += `<text x="${x(.5)}" y="${axisY + 44}" text-anchor="middle" style="font-size:13px">confidence</text>`;
+  const cnt = {};
+  sc.rows.forEach(r => { const k = r[1], i = cnt[k] = (cnt[k] || 0) + 1, cx = x(k), cy = base - (i - .5) * stackH;
+    o += r[2] ? `<circle cx="${cx}" cy="${cy}" r="9" fill="var(--ok)"/>`
+              : `<circle cx="${cx}" cy="${cy}" r="8" fill="#fff" stroke="var(--gap)" stroke-width="3"/><path d="M${cx - 4} ${cy - 4}l8 8m0-8l-8 8" stroke="var(--gap)" stroke-width="2.5"/>`; });
+  ls.forEach((l, i) => { const y = laneTop + i * laneH + 30, a = x(l.says), b = x(l.got);
+    o += `<line x1="${x(0)}" x2="${x(1)}" y1="${y}" y2="${y}" stroke="var(--line)"/>`;
+    o += `<text x="${x(0)}" y="${y - 14}" style="font-weight:${l.pooled ? 600 : 500}">${esc(l.name)}</text>`;
+    o += `<text x="${x(1)}" y="${y - 14}" text-anchor="end" style="font-weight:600">gap ${f2(l.gap)}</text>`;
+    o += `<line x1="${a}" x2="${b}" y1="${y}" y2="${y}" stroke="var(--gap)" stroke-width="5" stroke-linecap="round"/>`;
+    o += `<rect x="${a - 7}" y="${y - 7}" width="14" height="14" fill="var(--says)" transform="rotate(45 ${a} ${y})"/>`;
+    o += `<circle cx="${b}" cy="${y}" r="7" fill="var(--ok)" stroke="#fff" stroke-width="2"/>`; });
+  svg.innerHTML = o;
+};
+const ro = new ResizeObserver(draw);
+ro.observe(svg);
+
+function render(sc) {
+  cur = sc;
+  const pooled = stats(sc.rows).gap, binned = ece(sc.rows);
+  $("pooled").textContent = f2(pooled); $("binned").textContent = f2(binned);
+  document.querySelectorAll("#chips button").forEach(b => b.setAttribute("aria-pressed", b.dataset.id === sc.id));
+  const n = sc.rows.length, parts = [0, 1].map(b => stats(sc.rows.filter(r => binOf(r[1]) === b))).map(s => s ? `${s.n}/${n} × |${f2(s.says)} − ${f2(s.got)}|` : null).filter(Boolean);
+  const all = stats(sc.rows);
+  $("sum").innerHTML = `<div><b>ece-2bin-v1</b> = ${parts.join(" + ")} = <b>${f2(binned)}</b></div><div><b>Starter</b> = |${f2(all.says)} − ${f2(all.got)}| = <b>${f2(pooled)}</b></div>`;
+  $("rowsTitle").textContent = "The rows (" + n + ")";
+  $("rows").tBodies[0].innerHTML = sc.rows.map(r => `<tr><td data-l="Situation">${esc(r[0])}</td><td class="n" data-l="Confidence">${f2(r[1])}</td><td data-l="Correct?" class="${r[2] ? "yes" : "no"}">${r[2] ? "Yes" : "No"}</td><td data-l="Bin">${binOf(r[1]) ? "High" : "Low"}</td></tr>`).join("");
+  $("lesson").innerHTML = `<h3>What the numbers do</h3><p>${esc(sc.what)}</p><h3>What the person sees</h3><div class="screen">${sc.screen}</div><p>${esc(sc.sees)}</p><h3>The engineering habit</h3><p style="margin:0">${esc(sc.practice)}</p>`;
+  draw();
+}
+$("chips").innerHTML = S.map(s => `<button type="button" data-id="${s.id}" aria-pressed="false">${esc(s.chip)}</button>`).join("");
+$("chips").addEventListener("click", e => { const b = e.target.closest("button"); if (b) render(S.find(s => s.id === b.dataset.id)); });
+render(S[0]);
+}
+</script>
+</body>
+</html>
